@@ -22,7 +22,8 @@ public sealed class OpenApiTests(PostgresFixture postgres)
         foreach (var path in new[]
                  {
                      "/api/v1/system/info", "/api/v1/setup", "/api/v1/auth/login", "/api/v1/auth/refresh",
-                     "/api/v1/auth/me", "/api/v1/auth/2fa/enable",
+                     "/api/v1/auth/me", "/api/v1/auth/2fa/enable", "/api/v1/org/nodes",
+                     "/api/v1/org/nodes/{id}/enrollment-codes",
                  })
         {
             Assert.True(paths.TryGetProperty(path, out _), $"OpenAPI 文档中缺少 {path}。");

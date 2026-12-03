@@ -2,6 +2,7 @@ using Aglaea.Kernel;
 using Aglaea.Server.Auth;
 using Aglaea.Server.Hosting;
 using Aglaea.Server.Infrastructure;
+using Aglaea.Server.Organization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,7 @@ api.MapGet("/system/info", () => new SystemInfo(
     .WithTags("System");
 api.MapSetupEndpoints();
 api.MapAuthEndpoints();
+api.MapOrgEndpoints();
 
 app.MapAglaeaPlugins();
 
