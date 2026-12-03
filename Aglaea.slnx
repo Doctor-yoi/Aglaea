@@ -9,6 +9,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Aglaea.Kernel.Tests/Aglaea.Kernel.Tests.csproj" />
     <Project Path="tests/Aglaea.Server.Tests/Aglaea.Server.Tests.csproj" />
+    <Project Path="tests/Aglaea.Testing/Aglaea.Testing.csproj" />
     <Project Path="tests/Aglaea.TestPlugins.Dependent/Aglaea.TestPlugins.Dependent.csproj" />
     <Project Path="tests/Aglaea.TestPlugins.Sample/Aglaea.TestPlugins.Sample.csproj" />
   </Folder>
