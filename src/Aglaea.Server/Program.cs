@@ -1,7 +1,10 @@
+using Aglaea.Server.Hosting;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
+builder.AddAglaeaPlugins();
 
 var app = builder.Build();
 
@@ -21,6 +24,8 @@ api.MapGet("/system/info", () => new SystemInfo(
         typeof(Program).Assembly.GetName().Version?.ToString() ?? "0.0.0"))
     .WithName("GetSystemInfo")
     .WithTags("System");
+
+app.MapAglaeaPlugins();
 
 app.MapFallbackToFile("/index.html");
 

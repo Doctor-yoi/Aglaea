@@ -377,6 +377,7 @@ cipx/
 .env
 !deploy/.env.example
 /data/
+src/Aglaea.Server/data/
 /plugins-runtime/
 *.cipx
 aspire-output/

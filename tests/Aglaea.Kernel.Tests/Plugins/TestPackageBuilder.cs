@@ -10,9 +10,12 @@ internal sealed class TestPackageBuilder
 {
     private readonly Dictionary<string, byte[]> _entries = new();
 
-    public TestPackageBuilder WithEntry(string path, string content = "")
+    public TestPackageBuilder WithEntry(string path, string content = "") =>
+        WithEntry(path, Encoding.UTF8.GetBytes(content));
+
+    public TestPackageBuilder WithEntry(string path, byte[] content)
     {
-        _entries[path] = Encoding.UTF8.GetBytes(content);
+        _entries[path] = content;
         return this;
     }
 

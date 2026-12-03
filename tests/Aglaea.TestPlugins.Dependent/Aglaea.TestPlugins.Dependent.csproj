@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 依赖示例插件的测试插件。SDK 由宿主提供，示例插件由依赖插件的加载上下文提供，都不复制到输出目录。 -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" Private="false" />
+    <ProjectReference Include="..\Aglaea.TestPlugins.Sample\Aglaea.TestPlugins.Sample.csproj" Private="false" />
+  </ItemGroup>
+
+</Project>

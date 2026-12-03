@@ -8,5 +8,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Aglaea.Kernel.Tests/Aglaea.Kernel.Tests.csproj" />
+    <Project Path="tests/Aglaea.TestPlugins.Dependent/Aglaea.TestPlugins.Dependent.csproj" />
+    <Project Path="tests/Aglaea.TestPlugins.Sample/Aglaea.TestPlugins.Sample.csproj" />
   </Folder>
 </Solution>
