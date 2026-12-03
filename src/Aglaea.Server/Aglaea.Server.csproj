@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <Description>Aglaea 集控服务器宿主。</Description>
+    <UserSecretsId>aglaea-server-7f1d2c4e</UserSecretsId>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Aglaea.ServiceDefaults\Aglaea.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Aglaea.Kernel\Aglaea.Kernel.csproj" />
+    <ProjectReference Include="..\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" />
+  </ItemGroup>
+
+</Project>

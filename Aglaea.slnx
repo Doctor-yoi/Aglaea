@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Aglaea.AppHost/Aglaea.AppHost.csproj" />
+    <Project Path="src/Aglaea.Kernel/Aglaea.Kernel.csproj" />
+    <Project Path="src/Aglaea.PluginSdk/Aglaea.PluginSdk.csproj" />
+    <Project Path="src/Aglaea.Server/Aglaea.Server.csproj" />
+    <Project Path="src/Aglaea.ServiceDefaults/Aglaea.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aglaea.Kernel.Tests/Aglaea.Kernel.Tests.csproj" />
+  </Folder>
+</Solution>

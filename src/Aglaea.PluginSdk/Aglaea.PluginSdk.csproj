@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Aglaea 服务端插件 SDK。</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Aglaea.PluginSdk</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

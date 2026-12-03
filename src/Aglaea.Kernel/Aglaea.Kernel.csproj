@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Aglaea 内核领域模型与服务。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" />
+  </ItemGroup>
+
+</Project>
