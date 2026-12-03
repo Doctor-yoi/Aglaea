@@ -1,4 +1,5 @@
 using System.Runtime.Loader;
+using Aglaea.Kernel.Access;
 using Aglaea.Kernel.Plugins;
 using Aglaea.PluginSdk;
 using Aglaea.PluginSdk.Plugins;
@@ -77,6 +78,7 @@ public sealed class PluginHostTests : IDisposable
         Assert.Equal("你好, dependent", result);
 
         Assert.Same(host, provider.GetRequiredService<PluginHost>());
+        Assert.Equal([SampleId, DependentId], provider.GetServices<PermissionSource>().Select(s => s.SourceId));
         Assert.Same(sample.Instance, provider.GetRequiredService(sample.Instance.GetType()));
     }
 

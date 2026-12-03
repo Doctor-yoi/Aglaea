@@ -1,4 +1,5 @@
 using System.Reflection;
+using Aglaea.Kernel.Access;
 using Aglaea.PluginSdk;
 using Aglaea.PluginSdk.Plugins;
 using Microsoft.AspNetCore.Routing;
@@ -71,8 +72,12 @@ public sealed class PluginHost
         {
             try
             {
+                var manifest = plugin.Manifest;
                 plugin.Instance!.Initialize(plugin.Instance.Context, services);
                 services.AddSingleton(plugin.Instance.GetType(), plugin.Instance);
+                services.AddSingleton(new PermissionSource(manifest.Id, manifest.Permissions
+                    .Select(p => new PermissionInfo(p.Id, p.Name, p.Description, false, manifest.Id))
+                    .ToList()));
             }
             catch (Exception ex)
             {

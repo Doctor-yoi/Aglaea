@@ -1,3 +1,4 @@
+using Aglaea.Kernel.Access;
 using Aglaea.Kernel.Identity;
 using Aglaea.Kernel.Organization;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
@@ -34,6 +35,16 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
     /// 注册码。
     /// </summary>
     public DbSet<EnrollmentCode> EnrollmentCodes => Set<EnrollmentCode>();
+
+    /// <summary>
+    /// 角色。
+    /// </summary>
+    public DbSet<Role> Roles => Set<Role>();
+
+    /// <summary>
+    /// 在组织树节点上授予的角色。
+    /// </summary>
+    public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder builder)
@@ -77,6 +88,33 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
             b.Property(c => c.Note).HasMaxLength(200);
             b.HasIndex(c => c.Code).IsUnique();
             b.HasOne(c => c.OrgNode).WithMany().HasForeignKey(c => c.OrgNodeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Role>(b =>
+        {
+            b.ToTable("Roles");
+            b.Property(r => r.Name).HasMaxLength(Role.MaxNameLength);
+            b.Property(r => r.Description).HasMaxLength(Role.MaxDescriptionLength);
+            b.HasIndex(r => r.Name).IsUnique();
+            b.HasData(new Role
+            {
+                Id = Role.AdministratorId,
+                Name = "管理员",
+                Description = "拥有全部权限，包括插件新增的权限。",
+                Permissions = [KernelPermissions.All],
+                IsBuiltin = true,
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            });
+        });
+
+        builder.Entity<RoleAssignment>(b =>
+        {
+            b.ToTable("RoleAssignments");
+            b.HasIndex(a => new { a.UserId, a.RoleId, a.OrgNodeId }).IsUnique();
+            b.HasIndex(a => a.OrgNodeId);
+            b.HasOne(a => a.User).WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(a => a.Role).WithMany().HasForeignKey(a => a.RoleId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne(a => a.OrgNode).WithMany().HasForeignKey(a => a.OrgNodeId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

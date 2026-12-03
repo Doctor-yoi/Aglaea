@@ -1,6 +1,7 @@
 using Aglaea.Kernel;
 using Aglaea.Server.Auth;
 using Aglaea.Server.Hosting;
+using Aglaea.Server.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,10 +9,13 @@ builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
 builder.AddAglaeaDatabase();
 builder.Services.AddAglaeaKernel();
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.AddAglaeaAuth();
 builder.AddAglaeaPlugins();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 app.MapDefaultEndpoints();
 

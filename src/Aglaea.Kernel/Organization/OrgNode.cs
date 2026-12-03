@@ -14,6 +14,11 @@ public class OrgNode
     public static readonly Guid RootId = new("a91ae4a0-0000-4000-8000-000000000001");
 
     /// <summary>
+    /// 根节点路径。
+    /// </summary>
+    public static readonly string RootPath = "/" + PathSegment(RootId);
+
+    /// <summary>
     /// 节点名称的最大长度。
     /// </summary>
     public const int MaxNameLength = 64;

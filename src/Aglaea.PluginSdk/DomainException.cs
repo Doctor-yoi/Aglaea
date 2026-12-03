@@ -1,4 +1,4 @@
-namespace Aglaea.Kernel;
+namespace Aglaea.PluginSdk;
 
 /// <summary>
 /// 领域错误的类别，决定返回给调用方的 HTTP 状态码。

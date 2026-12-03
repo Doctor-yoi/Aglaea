@@ -1,3 +1,4 @@
+using Aglaea.Kernel.Access;
 using Aglaea.Kernel.Data;
 using Aglaea.Kernel.Identity;
 using Aglaea.Server.Auth;
@@ -47,5 +48,6 @@ public static class AuthHostingExtensions
             .AddDefaultTokenProviders();
 
         services.AddSingleton<SetupTokenProvider>();
+        services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
     }
 }
