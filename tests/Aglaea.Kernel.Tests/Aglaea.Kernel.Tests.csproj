@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Aglaea.Kernel\Aglaea.Kernel.csproj" />
+    <ProjectReference Include="..\Aglaea.Testing\Aglaea.Testing.csproj" />
   </ItemGroup>
 
   <!-- 测试插件只参与构建顺序，不被测试程序集引用，以免被加载到默认加载上下文中。 -->

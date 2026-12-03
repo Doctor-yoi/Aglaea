@@ -1,4 +1,5 @@
 using Aglaea.Kernel.Identity;
+using Aglaea.Kernel.Organization;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,16 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
     /// </summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
+    /// <summary>
+    /// 组织树节点。
+    /// </summary>
+    public DbSet<OrgNode> OrgNodes => Set<OrgNode>();
+
+    /// <summary>
+    /// 注册码。
+    /// </summary>
+    public DbSet<EnrollmentCode> EnrollmentCodes => Set<EnrollmentCode>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -40,5 +51,32 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
         builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserLogin<Guid>>().ToTable("UserLogins");
         builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserToken<Guid>>().ToTable("UserTokens");
         builder.Entity<DataProtectionKey>().ToTable("DataProtectionKeys");
+
+        builder.Entity<OrgNode>(b =>
+        {
+            b.ToTable("OrgNodes");
+            b.Property(n => n.Name).HasMaxLength(OrgNode.MaxNameLength);
+            b.Property(n => n.Kind).HasMaxLength(32);
+            b.HasIndex(n => n.Path).IsUnique();
+            b.HasIndex(n => new { n.ParentId, n.Name }).IsUnique();
+            b.HasOne<OrgNode>().WithMany().HasForeignKey(n => n.ParentId).OnDelete(DeleteBehavior.Restrict);
+            b.HasData(new OrgNode
+            {
+                Id = OrgNode.RootId,
+                Name = "全部",
+                Kind = OrgNodeKinds.Root,
+                Path = "/" + OrgNode.PathSegment(OrgNode.RootId),
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            });
+        });
+
+        builder.Entity<EnrollmentCode>(b =>
+        {
+            b.ToTable("EnrollmentCodes");
+            b.Property(c => c.Code).HasMaxLength(16);
+            b.Property(c => c.Note).HasMaxLength(200);
+            b.HasIndex(c => c.Code).IsUnique();
+            b.HasOne(c => c.OrgNode).WithMany().HasForeignKey(c => c.OrgNodeId).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }
