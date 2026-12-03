@@ -4,6 +4,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
+builder.AddAglaeaDatabase();
 builder.AddAglaeaPlugins();
 
 var app = builder.Build();
@@ -29,7 +30,8 @@ app.MapAglaeaPlugins();
 
 app.MapFallbackToFile("/index.html");
 
-app.Run();
+await app.MigrateAglaeaDatabaseAsync();
+await app.RunAsync();
 
 /// <summary>
 /// 服务器基础信息。
