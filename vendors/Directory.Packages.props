@@ -1,0 +1,6 @@
+<Project>
+  <!-- vendors 下的项目自行管理包版本，不使用 Aglaea 的中央包管理。 -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

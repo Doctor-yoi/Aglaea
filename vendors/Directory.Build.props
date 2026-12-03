@@ -1,0 +1,3 @@
+<Project>
+  <!-- vendors 下是第三方仓库，阻止继承 Aglaea 根目录的构建设置。 -->
+</Project>

@@ -1,0 +1,3 @@
+[submodule "vendors/ClassIsland"]
+	path = vendors/ClassIsland
+	url = https://github.com/ClassIsland/ClassIsland.git
