@@ -1,0 +1,13 @@
+{
+  "name": "aglaea-web",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter aglaea.client dev",
+    "build": "pnpm -r build",
+    "type-check": "pnpm -r type-check",
+    "lint": "pnpm -r lint"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0"
+  }
+}

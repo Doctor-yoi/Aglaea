@@ -1,0 +1,6 @@
+packages:
+  - aglaea.client
+  - packages/*
+
+allowBuilds:
+  esbuild: true
