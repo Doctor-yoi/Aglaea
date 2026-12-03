@@ -64,7 +64,7 @@ public sealed class RoleServiceTests(PostgresFixture postgres) : IAsyncLifetime
         return new RoleService(db, _registry, new AccessService(db), _time);
     }
 
-    private Task<UserAccess> AccessOf(Guid userId) => new AccessService(NewDb()).GetAccessAsync(userId, Ct);
+    private Task<UserAccess> AccessOf(Guid userId) => new AccessService(NewDb()).GetAccessAsync(userId, cancellationToken: Ct);
 
     private static Guid AddUser(AglaeaDbContext db, string name, bool isRoot = false)
     {
@@ -212,6 +212,7 @@ public sealed class RoleServiceTests(PostgresFixture postgres) : IAsyncLifetime
         await db.SaveChangesAsync(Ct);
 
         Assert.Same(UserAccess.None, await AccessOf(_schoolAdmin));
+        Assert.NotEmpty((await new AccessService(NewDb()).GetAccessAsync(_schoolAdmin, includeDisabled: true, Ct)).Grants);
         Assert.Same(UserAccess.None, await AccessOf(Guid.NewGuid()));
     }
 

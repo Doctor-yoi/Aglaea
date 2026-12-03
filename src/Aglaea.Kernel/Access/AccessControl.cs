@@ -17,7 +17,7 @@ public sealed class AccessControl(ICurrentUser currentUser, AccessService access
     /// </summary>
     public async Task<UserAccess> GetAccessAsync(CancellationToken cancellationToken = default) =>
         _access ??= currentUser.UserId is { } id
-            ? await accessService.GetAccessAsync(id, cancellationToken)
+            ? await accessService.GetAccessAsync(id, cancellationToken: cancellationToken)
             : UserAccess.None;
 
     public async Task<bool> HasPermissionAsync(string permission, Guid orgNodeId,

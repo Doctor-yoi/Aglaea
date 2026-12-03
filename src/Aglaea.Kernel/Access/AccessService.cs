@@ -11,14 +11,21 @@ namespace Aglaea.Kernel.Access;
 public sealed class AccessService(AglaeaDbContext db)
 {
     /// <summary>
-    /// 获取用户的权限快照。用户不存在或已停用时返回 <see cref="UserAccess.None"/>。
+    /// 获取用户的权限快照。用户不存在时返回 <see cref="UserAccess.None"/>。
     /// </summary>
-    public async Task<UserAccess> GetAccessAsync(Guid userId, CancellationToken cancellationToken = default)
+    /// <param name="userId">用户 ID。</param>
+    /// <param name="includeDisabled">
+    /// 为 <c>false</c> 时，已停用的用户返回 <see cref="UserAccess.None"/>，用于判断用户能做什么；
+    /// 为 <c>true</c> 时返回已停用用户被授予的权限，用于判断其他用户能否管理该用户。
+    /// </param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    public async Task<UserAccess> GetAccessAsync(Guid userId, bool includeDisabled = false,
+        CancellationToken cancellationToken = default)
     {
         var user = await db.Users.Where(u => u.Id == userId)
             .Select(u => new { u.IsRoot, u.IsDisabled })
             .FirstOrDefaultAsync(cancellationToken);
-        if (user == null || user.IsDisabled)
+        if (user == null || (user.IsDisabled && !includeDisabled))
         {
             return UserAccess.None;
         }
