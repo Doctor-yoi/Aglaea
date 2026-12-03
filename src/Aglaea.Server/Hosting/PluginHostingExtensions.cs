@@ -66,6 +66,7 @@ public static class PluginHostingExtensions
             });
         }
 
-        host.MapPluginEndpoints(app);
+        // 插件端点默认要求登录。面向客户端的端点（如客户端绑定）由插件自行声明 AllowAnonymous 并实现自己的认证。
+        host.MapPluginEndpoints(app.MapGroup("/").RequireAuthorization());
     }
 }

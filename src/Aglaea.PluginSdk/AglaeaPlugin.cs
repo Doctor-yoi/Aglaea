@@ -21,6 +21,10 @@ public abstract class AglaeaPlugin
     /// <summary>
     /// 映射插件的端点。在宿主构建完成、开始处理请求之前调用。
     /// </summary>
+    /// <remarks>
+    /// 插件映射的端点默认要求管理后台用户登录。面向客户端或其它不使用管理后台登录的端点，
+    /// 需要调用 <c>AllowAnonymous()</c> 并自行实现认证。
+    /// </remarks>
     public virtual void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
     }

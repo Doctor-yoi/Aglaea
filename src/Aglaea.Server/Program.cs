@@ -1,3 +1,4 @@
+using Aglaea.Server.Auth;
 using Aglaea.Server.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,6 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
 builder.AddAglaeaDatabase();
+builder.AddAglaeaAuth();
 builder.AddAglaeaPlugins();
 
 var app = builder.Build();
@@ -19,18 +21,26 @@ if (app.Environment.IsDevelopment())
 app.UseDefaultFiles();
 app.MapStaticAssets();
 
-var api = app.MapGroup("/api/v1");
+app.UseAuthentication();
+app.UseAuthorization();
+
+// API 默认要求登录，匿名端点需要显式声明 AllowAnonymous。
+var api = app.MapGroup("/api/v1").RequireAuthorization();
 api.MapGet("/system/info", () => new SystemInfo(
         "Aglaea",
         typeof(Program).Assembly.GetName().Version?.ToString() ?? "0.0.0"))
+    .AllowAnonymous()
     .WithName("GetSystemInfo")
     .WithTags("System");
+api.MapSetupEndpoints();
+api.MapAuthEndpoints();
 
 app.MapAglaeaPlugins();
 
 app.MapFallbackToFile("/index.html");
 
 await app.MigrateAglaeaDatabaseAsync();
+await app.LogSetupTokenIfUninitializedAsync();
 await app.RunAsync();
 
 /// <summary>
