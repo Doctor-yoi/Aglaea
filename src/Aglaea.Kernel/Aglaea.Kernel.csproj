@@ -8,4 +8,8 @@
     <ProjectReference Include="..\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
 </Project>
