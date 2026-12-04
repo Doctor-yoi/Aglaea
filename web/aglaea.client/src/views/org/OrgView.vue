@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { DropdownOption, TreeDropInfo, TreeOption } from 'naive-ui'
-import { AddOutline, EllipsisHorizontal, SearchOutline } from '@vicons/ionicons5'
+import { AddOutline, EllipsisHorizontal } from '@vicons/ionicons5'
 
 import type { OrgNodeDto } from '@/api/components'
 import { DeleteOrgNode, MoveOrgNode } from '@/api/services/Organization'
+import ClientSummary from '@/components/ClientSummary.vue'
 import OrgNodeSelect from '@/components/OrgNodeSelect.vue'
+import OrgTree from '@/components/OrgTree.vue'
 import { Permissions, useAccess } from '@/composables/useAccess'
-import { getOrgKindLabel, useOrgStore, type OrgTreeNode } from '@/stores/org'
+import { getOrgKindLabel, useOrgStore } from '@/stores/org'
 import { getErrorMessage } from '@/utils/errors'
 import EnrollmentCodesPanel from './EnrollmentCodesPanel.vue'
 import OrgNodeFormModal from './OrgNodeFormModal.vue'
@@ -17,9 +19,6 @@ const message = useMessage()
 const dialog = useDialog()
 const org = useOrgStore()
 const { can } = useAccess()
-
-const search = ref('')
-const expandedKeys = ref<string[]>([])
 
 const selectedId = computed(() => {
   const id = typeof route.query.node === 'string' ? route.query.node : null
@@ -39,36 +38,6 @@ const canMoveOrDelete = computed(() => !!parentOfSelected.value && can(Permissio
 
 function select(id: string) {
   void router.replace({ query: { ...route.query, node: id } })
-}
-
-function toTreeOption(node: OrgTreeNode): TreeOption {
-  return {
-    key: node.id,
-    label: node.name,
-    disabled: !node.accessible,
-    isLeaf: node.children.length === 0,
-    children: node.children.length ? node.children.map(toTreeOption) : undefined,
-  }
-}
-
-const treeData = computed(() => org.tree.map(toTreeOption))
-
-watch(() => org.loaded, (loaded) => {
-  if (loaded && expandedKeys.value.length === 0) {
-    expandedKeys.value = org.nodes.filter((n) => Number(n.depth) < 2 || !n.accessible).map((n) => n.id)
-  }
-}, { immediate: true })
-
-// 选中的节点始终展开其祖先。
-watch(selectedPath, (path) => {
-  const missing = path.slice(0, -1).map((n) => n.id).filter((id) => !expandedKeys.value.includes(id))
-  if (missing.length) {
-    expandedKeys.value = [...expandedKeys.value, ...missing]
-  }
-})
-
-function filterNode(pattern: string, option: TreeOption) {
-  return String(option.label).toLowerCase().includes(pattern.trim().toLowerCase())
 }
 
 // 拖拽移动
@@ -196,6 +165,7 @@ const tabs = computed(() => {
   }
 
   return [
+    { key: 'clients', label: '客户端', visible: can(Permissions.ClientsRead, node.id) },
     { key: 'enrollment', label: '注册码', visible: can(Permissions.EnrollmentManage, node.id) },
   ].filter((t) => t.visible)
 })
@@ -211,29 +181,14 @@ const activeTab = computed({
 
 <template>
   <div class="flex h-[calc(100vh-3.5rem-3rem)] min-h-[480px] gap-6">
-    <aside class="flex w-64 shrink-0 flex-col">
-      <div class="mb-3 flex items-center gap-2">
-        <n-input v-model:value="search" size="small" placeholder="搜索" clearable>
-          <template #prefix><n-icon :component="SearchOutline" /></template>
-        </n-input>
-      </div>
-      <n-scrollbar class="flex-1">
-        <n-tree
-          v-model:expanded-keys="expandedKeys"
-          :data="treeData"
-          :selected-keys="selectedId ? [selectedId] : []"
-          :pattern="search"
-          :filter="filterNode"
-          :show-irrelevant-nodes="false"
-          :allow-drop="allowDrop"
-          draggable
-          block-line
-          expand-on-click
-          @update:selected-keys="(keys: string[]) => keys[0] && select(keys[0])"
-          @drop="onDrop"
-        />
-      </n-scrollbar>
-    </aside>
+    <OrgTree
+      class="w-64 shrink-0"
+      :selected-id="selectedId"
+      draggable
+      :allow-drop="allowDrop"
+      @select="(id) => id && select(id)"
+      @drop="onDrop"
+    />
 
     <section v-if="selected" class="min-w-0 flex-1">
       <n-breadcrumb v-if="selectedPath.length > 1" class="mb-1 text-xs">
@@ -260,7 +215,15 @@ const activeTab = computed({
       <n-tabs v-if="tabs.length" v-model:value="activeTab" type="line" size="small" animated>
         <n-tab-pane v-for="tab in tabs" :key="tab.key" :name="tab.key" :tab="tab.label" display-directive="if">
           <div class="pt-2">
-            <EnrollmentCodesPanel v-if="tab.key === 'enrollment'" :node-id="selected.id" />
+            <template v-if="tab.key === 'clients'">
+              <ClientSummary :node-id="selected.id" />
+              <div class="mt-8">
+                <n-button size="small" @click="router.push({ name: 'clients', query: { node: selected.id } })">
+                  查看客户端
+                </n-button>
+              </div>
+            </template>
+            <EnrollmentCodesPanel v-else-if="tab.key === 'enrollment'" :node-id="selected.id" />
           </div>
         </n-tab-pane>
       </n-tabs>

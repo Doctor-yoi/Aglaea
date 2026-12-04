@@ -91,7 +91,7 @@ export function formatSince(value: string | null | undefined, empty = '—') {
     return `${hours} 小时 ${minutes} 分钟`
   }
 
-  return `${Math.max(minutes, 0)} 分钟`
+  return minutes > 0 ? `${minutes} 分钟` : '不到 1 分钟'
 }
 
 /**

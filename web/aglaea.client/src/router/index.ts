@@ -30,6 +30,18 @@ const router = createRouter({
           },
         },
         {
+          path: 'clients',
+          name: 'clients',
+          component: () => import('@/views/clients/ClientListView.vue'),
+          meta: { title: '客户端', requiresAuth: true, permission: 'clients.read' },
+        },
+        {
+          path: 'clients/:id',
+          name: 'client-detail',
+          component: () => import('@/views/clients/ClientDetailView.vue'),
+          meta: { title: '客户端', requiresAuth: true, permission: 'clients.read' },
+        },
+        {
           path: 'plugins',
           name: 'plugins',
           component: () => import('@/views/plugins/PluginListView.vue'),
