@@ -7,7 +7,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <None Include="manifest.yml" CopyToOutputDirectory="PreserveNewest" Condition="Exists('manifest.yml')" />
-  </ItemGroup>
+  <!-- 用目标而不是 CopyToOutputDirectory 复制 manifest.yml，以免它作为内容项传递到引用此插件的项目的输出中。 -->
+  <Target Name="CopyAglaeaPluginManifest" AfterTargets="Build" Condition="Exists('manifest.yml')">
+    <Copy SourceFiles="manifest.yml" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

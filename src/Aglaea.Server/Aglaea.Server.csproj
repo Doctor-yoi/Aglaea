@@ -35,7 +35,7 @@
                                   PluginId="%(AglaeaBuiltinPlugin.PluginId)" />
       <!-- 宿主已提供的程序集与仅在设计时使用的程序集不复制。 -->
       <_AglaeaBuiltinPluginOutput Remove="@(_AglaeaBuiltinPluginOutput)"
-                                  Condition="Exists('$(OutDir)%(Filename)%(Extension)')
+                                  Condition="('%(Filename)%(Extension)' != 'manifest.yml' And Exists('$(OutDir)%(Filename)%(Extension)'))
                                     Or $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.CodeAnalysis'))
                                     Or $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.EntityFrameworkCore'))
                                     Or $([System.String]::Copy('%(Filename)').StartsWith('System.Composition'))

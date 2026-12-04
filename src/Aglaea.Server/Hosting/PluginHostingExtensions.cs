@@ -28,7 +28,10 @@ public static class PluginHostingExtensions
             : Path.GetFullPath(dataPath, builder.Environment.ContentRootPath);
         var options = new PluginHostOptions
         {
-            BuiltinPluginsPath = Path.Combine(AppContext.BaseDirectory, "plugins", "builtin"),
+            // 内置插件目录默认位于程序目录下，可通过 Aglaea:Plugins:BuiltinPath 覆盖（主要用于测试）。
+            BuiltinPluginsPath = builder.Configuration["Aglaea:Plugins:BuiltinPath"] is { Length: > 0 } builtinPath
+                ? Path.GetFullPath(builtinPath, builder.Environment.ContentRootPath)
+                : Path.Combine(AppContext.BaseDirectory, "plugins", "builtin"),
             PluginsDataPath = Path.Combine(dataPath, "plugins"),
         };
 

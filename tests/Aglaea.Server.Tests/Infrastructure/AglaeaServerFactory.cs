@@ -18,19 +18,28 @@ public sealed class AglaeaServerFactory : WebApplicationFactory<Program>
 
     private readonly string _connectionString;
     private readonly string _dataPath;
+    private readonly string? _builtinPluginsPath;
     private bool _ownsData = true;
 
-    public AglaeaServerFactory(PostgresFixture postgres)
+    /// <param name="postgres">数据库容器。</param>
+    /// <param name="builtinPluginsPath">内置插件目录。为 null 时不加载内置插件。</param>
+    public AglaeaServerFactory(PostgresFixture postgres, string? builtinPluginsPath = null)
         : this(postgres.CreateDatabaseConnectionString(),
-            Path.Combine(Path.GetTempPath(), "aglaea-tests", Guid.NewGuid().ToString("N")))
+            Path.Combine(Path.GetTempPath(), "aglaea-tests", Guid.NewGuid().ToString("N")), builtinPluginsPath)
     {
     }
 
-    private AglaeaServerFactory(string connectionString, string dataPath)
+    private AglaeaServerFactory(string connectionString, string dataPath, string? builtinPluginsPath)
     {
         _connectionString = connectionString;
         _dataPath = dataPath;
+        _builtinPluginsPath = builtinPluginsPath;
     }
+
+    /// <summary>
+    /// 随服务器构建的内置插件（ClassIsland 核心与绑定插件）在测试输出中的目录。
+    /// </summary>
+    public static string ServerBuiltinPluginsPath => Path.Combine(AppContext.BaseDirectory, "builtin-plugins");
 
     /// <summary>
     /// 数据目录（插件目录位于其下的 <c>plugins</c>）。
@@ -44,7 +53,7 @@ public sealed class AglaeaServerFactory : WebApplicationFactory<Program>
     {
         _ownsData = false;
         await DisposeAsync();
-        return new AglaeaServerFactory(_connectionString, _dataPath);
+        return new AglaeaServerFactory(_connectionString, _dataPath, _builtinPluginsPath);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -53,6 +62,9 @@ public sealed class AglaeaServerFactory : WebApplicationFactory<Program>
         builder.UseSetting($"ConnectionStrings:{AglaeaDbContext.ConnectionName}", _connectionString);
         builder.UseSetting("Aglaea:DataPath", _dataPath);
         builder.UseSetting("Aglaea:SetupToken", SetupToken);
+        // 默认不加载内置插件，使测试只依赖内核。
+        builder.UseSetting("Aglaea:Plugins:BuiltinPath",
+            _builtinPluginsPath ?? Path.Combine(_dataPath, "no-builtin-plugins"));
     }
 
     /// <summary>
