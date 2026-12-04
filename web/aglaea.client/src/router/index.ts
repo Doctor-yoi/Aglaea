@@ -60,6 +60,12 @@ const router = createRouter({
           meta: { title: '插件', requiresAuth: true, permission: 'plugins.manage', global: true },
         },
         {
+          path: 'operation-logs',
+          name: 'operation-logs',
+          component: () => import('@/views/operation-logs/OperationLogView.vue'),
+          meta: { title: '操作日志', requiresAuth: true, permission: 'logs.read', global: true },
+        },
+        {
           path: 'profile',
           name: 'profile',
           component: () => import('@/views/profile/ProfileView.vue'),
