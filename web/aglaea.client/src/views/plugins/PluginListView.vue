@@ -12,9 +12,11 @@ import {
   UploadPlugin,
 } from '@/api/services/Plugins'
 import PageHeader from '@/components/PageHeader.vue'
+import { usePluginStore } from '@/stores/plugins'
 import { getErrorMessage } from '@/utils/errors'
 
 const message = useMessage()
+const webPlugins = usePluginStore()
 const dialog = useDialog()
 
 const list = ref<PluginListDto | null>(null)
@@ -167,6 +169,9 @@ const columns: DataTableColumns<PluginDto> = [
       ]),
       h(NText, { depth: 3, class: 'font-mono text-xs' }, { default: () => row.id }),
       row.error ? h(NText, { type: 'error', tag: 'div', class: 'mt-1 text-xs' }, { default: () => row.error }) : null,
+      webPlugins.errors[row.id]
+        ? h(NText, { type: 'error', tag: 'div', class: 'mt-1 text-xs' }, { default: () => `前端加载失败：${webPlugins.errors[row.id]}` })
+        : null,
       dependencyText(row) ? h(NText, { depth: 3, tag: 'div', class: 'mt-1 text-xs' }, { default: () => dependencyText(row) }) : null,
     ]),
   },

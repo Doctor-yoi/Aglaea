@@ -137,6 +137,7 @@ async function handleAccountSelect(key: string | number) {
 onMounted(() => {
   void org.load().catch((error) => message.error(`加载组织架构失败：${getErrorMessage(error)}`))
   void realtime.connect()
+  void plugins.load()
 })
 </script>
 

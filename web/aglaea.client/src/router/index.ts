@@ -4,6 +4,7 @@ import { hasSession } from '@/services/session'
 import { usePermissionCheck } from '@/navigation'
 import { getSafeRedirect, useAuthStore } from '@/stores/auth'
 import { useOrgStore } from '@/stores/org'
+import { usePluginStore } from '@/stores/plugins'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -136,6 +137,23 @@ router.beforeEach(async (to) => {
       return hasSession() ? getSafeRedirect(to.query.redirect) : true
     } catch {
       return true
+    }
+  }
+
+  // 插件页面在插件前端加载后才注册：加载完成后重新匹配一次。
+  if (to.name === 'not-found' && hasSession()) {
+    const plugins = usePluginStore()
+    if (!plugins.loaded) {
+      try {
+        await auth.ensureLoaded()
+        await plugins.load()
+      } catch {
+        // 忽略，显示页面不存在。
+      }
+
+      if (router.resolve(to.fullPath).name !== 'not-found') {
+        return to.fullPath
+      }
     }
   }
 

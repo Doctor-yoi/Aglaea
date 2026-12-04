@@ -193,6 +193,9 @@ importers:
       '@vicons/ionicons5':
         specifier: ^0.13.0
         version: 0.13.0
+      aglaea-web-sdk:
+        specifier: workspace:*
+        version: link:../packages/aglaea-web-sdk
       alova:
         specifier: ^3.5.5
         version: 3.5.5

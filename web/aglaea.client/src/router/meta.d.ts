@@ -17,5 +17,9 @@ declare module 'vue-router' {
      * 权限点必须授予在根节点上（全局权限）。
      */
     global?: boolean
+    /**
+     * 由插件注册的页面所属的插件 ID。
+     */
+    pluginId?: string
   }
 }
