@@ -1,5 +1,6 @@
 using Aglaea.Kernel.Data;
 using Aglaea.Kernel.Identity;
+using Aglaea.Server.Auditing;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -52,8 +53,9 @@ public static class SetupEndpoints
 
     private static async Task<Results<EmptyHttpResult, ProblemHttpResult, ValidationProblem>> SetupAsync(
         SetupRequest request, AglaeaDbContext db, SetupTokenProvider setupTokens,
-        UserManager<AglaeaUser> userManager, AglaeaSignInManager signInManager)
+        UserManager<AglaeaUser> userManager, AglaeaSignInManager signInManager, OperationLogScope operationLog)
     {
+        operationLog.RecordAnonymous(null, request.UserName);
         if (await IsInitializedAsync(db))
         {
             return AuthProblems.Conflict(AuthErrorCodes.AlreadyInitialized, "服务器已经初始化。");
@@ -87,6 +89,7 @@ public static class SetupEndpoints
             return result.ToValidationProblem();
         }
 
+        operationLog.RecordAnonymous(user.Id, user.UserName);
         await signInManager.SignInAsync(user, isPersistent: false);
         return TypedResults.Empty;
     }

@@ -1,4 +1,5 @@
 using Aglaea.Kernel.Access;
+using Aglaea.Kernel.Auditing;
 using Aglaea.Kernel.Clients;
 using Aglaea.Kernel.Identity;
 using Aglaea.Kernel.Organization;
@@ -51,6 +52,11 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
     /// 客户端。
     /// </summary>
     public DbSet<Client> Clients => Set<Client>();
+
+    /// <summary>
+    /// 操作日志。
+    /// </summary>
+    public DbSet<OperationLog> OperationLogs => Set<OperationLog>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder builder)
@@ -143,6 +149,26 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
             b.HasOne<OrgNode>().WithMany().HasForeignKey(c => c.OrgNodeId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<EnrollmentCode>().WithMany().HasForeignKey(c => c.EnrollmentCodeId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<OperationLog>(b =>
+        {
+            b.ToTable("OperationLogs");
+            b.HasIndex(l => l.Timestamp);
+            b.HasIndex(l => new { l.UserId, l.Timestamp });
+            b.HasIndex(l => new { l.Action, l.Timestamp });
+            b.HasIndex(l => l.TargetId);
+            b.Property(l => l.UserName).HasMaxLength(OperationLog.MaxUserNameLength);
+            b.Property(l => l.Source).HasMaxLength(OperationLog.MaxSourceLength);
+            b.Property(l => l.Action).HasMaxLength(OperationLog.MaxActionLength);
+            b.Property(l => l.Method).HasMaxLength(16);
+            b.Property(l => l.Path).HasMaxLength(OperationLog.MaxPathLength);
+            b.Property(l => l.TargetType).HasMaxLength(OperationLog.MaxTargetTypeLength);
+            b.Property(l => l.TargetId).HasMaxLength(OperationLog.MaxTargetIdLength);
+            b.Property(l => l.Summary).HasMaxLength(OperationLog.MaxSummaryLength);
+            b.Property(l => l.RouteValues).HasColumnType("jsonb");
+            b.Property(l => l.RemoteIp).HasMaxLength(64);
+            b.Property(l => l.UserAgent).HasMaxLength(OperationLog.MaxUserAgentLength);
         });
     }
 }

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Aglaea.Kernel;
 using Aglaea.Server.Access;
+using Aglaea.Server.Auditing;
 using Aglaea.Server.Auth;
 using Aglaea.Server.Clients;
 using Aglaea.Server.Hosting;
@@ -19,6 +20,7 @@ builder.Services.AddAglaeaKernel();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.AddAglaeaAuth();
 builder.AddAglaeaRealtime();
+builder.AddAglaeaOperationLog();
 builder.AddAglaeaPlugins();
 
 var app = builder.Build();
@@ -37,6 +39,7 @@ app.MapStaticAssets();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseAglaeaOperationLog();
 
 // API 默认要求登录，匿名端点需要显式声明 AllowAnonymous。
 var api = app.MapGroup("/api/v1").RequireAuthorization();
@@ -52,6 +55,7 @@ api.MapOrgEndpoints();
 api.MapAccessEndpoints();
 api.MapUserEndpoints();
 api.MapClientEndpoints();
+api.MapOperationLogEndpoints();
 app.MapAglaeaRealtime();
 
 app.MapAglaeaPlugins();

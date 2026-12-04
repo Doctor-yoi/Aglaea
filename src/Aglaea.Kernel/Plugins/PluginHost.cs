@@ -2,6 +2,7 @@ using System.Reflection;
 using Aglaea.Kernel.Access;
 using Aglaea.PluginSdk;
 using Aglaea.PluginSdk.Plugins;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -96,7 +97,9 @@ public sealed class PluginHost
         {
             try
             {
-                plugin.Instance!.MapEndpoints(endpoints);
+                // 在分组上标记插件 ID，供操作日志等识别端点来源。
+                var group = endpoints.MapGroup("").WithMetadata(new PluginEndpointMetadata(plugin.Manifest.Id));
+                plugin.Instance!.MapEndpoints(group);
             }
             catch (Exception ex)
             {

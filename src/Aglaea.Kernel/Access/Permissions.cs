@@ -35,6 +35,7 @@ public static class KernelPermissions
     public const string PluginsManage = "plugins.manage";
     public const string ClientsRead = "clients.read";
     public const string ClientsManage = "clients.manage";
+    public const string LogsRead = "logs.read";
 
     internal const string SourceId = "kernel";
 
@@ -48,5 +49,6 @@ public static class KernelPermissions
         new(RolesManage, "管理角色", "创建、修改、删除角色。", true, SourceId),
         new(UsersManage, "管理用户", "创建、停用用户，重置用户密码。", true, SourceId),
         new(PluginsManage, "管理插件", "安装、卸载、启用、停用服务端插件。", true, SourceId),
+        new(LogsRead, "查看操作日志", "查看所有用户的管理操作记录。", true, SourceId),
     ]);
 }

@@ -1,4 +1,5 @@
 using Aglaea.Kernel.Access;
+using Aglaea.Kernel.Auditing;
 using Aglaea.Kernel.Clients;
 using Aglaea.Kernel.Organization;
 using Aglaea.PluginSdk;
@@ -39,6 +40,10 @@ public static class KernelServiceCollectionExtensions
         services.AddScoped<IClientRegistry>(sp => sp.GetRequiredService<ClientRegistry>());
         services.AddScoped<ClientService>();
         services.AddHostedService<ClientSessionSweeper>();
+
+        services.AddScoped<OperationLogService>();
+        services.AddSingleton<OperationLogRetentionService>();
+        services.AddHostedService(sp => sp.GetRequiredService<OperationLogRetentionService>());
         return services;
     }
 }

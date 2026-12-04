@@ -21,6 +21,13 @@ internal sealed class AglaeaAuthenticationHandler(
 {
     public const string SchemeName = "Aglaea";
 
+    private static readonly object UserAuthenticatedKey = new();
+
+    /// <summary>
+    /// 判断当前请求是否由管理用户的访问令牌认证（而不是客户端绑定等其它方式）。
+    /// </summary>
+    public static bool IsUserAuthenticated(HttpContext context) => context.Items.ContainsKey(UserAuthenticatedKey);
+
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var result = await Context.AuthenticateAsync(IdentityConstants.BearerScheme);
@@ -35,6 +42,7 @@ internal sealed class AglaeaAuthenticationHandler(
             return AuthenticateResult.Fail("令牌已失效。");
         }
 
+        Context.Items[UserAuthenticatedKey] = true;
         return AuthenticateResult.Success(new AuthenticationTicket(result.Principal, result.Properties, Scheme.Name));
     }
 

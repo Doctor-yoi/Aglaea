@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Aglaea.Kernel.Identity;
+using Aglaea.Server.Auditing;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -44,9 +45,11 @@ public static class AuthEndpoints
 
     private static async Task<Results<EmptyHttpResult, ProblemHttpResult>> LoginAsync(
         LoginRequest request, AglaeaSignInManager signInManager, UserManager<AglaeaUser> userManager,
-        TimeProvider time)
+        TimeProvider time, OperationLogScope operationLog)
     {
         var user = await userManager.FindByNameAsync(request.UserName);
+        // 登录请求未经认证，显式记录，便于追查失败的登录尝试。
+        operationLog.RecordAnonymous(user?.Id, user?.UserName ?? request.UserName);
         if (user == null)
         {
             return AuthProblems.Unauthorized(AuthErrorCodes.InvalidCredentials, "用户名或密码错误。");
