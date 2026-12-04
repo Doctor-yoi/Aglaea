@@ -29,6 +29,11 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(OpenTelemetryVersion)" />
 
+    <!-- gRPC（ClassIsland 客户端绑定） -->
+    <PackageVersion Include="Grpc.AspNetCore" Version="2.71.0" />
+    <PackageVersion Include="Grpc.Net.Client" Version="2.71.0" />
+    <PackageVersion Include="PgpCore" Version="6.5.2" />
+
     <!-- 其它 -->
     <PackageVersion Include="YamlDotNet" Version="18.1.0" />
 

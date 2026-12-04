@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>ClassIsland Cyrene_MSP v2 兼容绑定，供已发布的 ClassIsland 2.x 客户端加入 Aglaea。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- SDK、gRPC 由宿主提供；核心插件与 ClassIsland.Shared 由核心插件提供。 -->
+    <ProjectReference Include="..\..\src\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\Aglaea.Plugins.ClassIsland.Core\Aglaea.Plugins.ClassIsland.Core.csproj" Private="false" />
+    <PackageReference Include="Grpc.AspNetCore" ExcludeAssets="runtime" />
+    <PackageReference Include="PgpCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aglaea.Server.Tests" />
+  </ItemGroup>
+
+</Project>

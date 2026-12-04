@@ -12,6 +12,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="PgpCore" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
@@ -20,6 +22,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Aglaea.Server\Aglaea.Server.csproj" />
     <ProjectReference Include="..\Aglaea.Testing\Aglaea.Testing.csproj" />
+    <!-- 模拟 ClassIsland 客户端使用的 protobuf 定义。 -->
+    <ProjectReference Include="..\..\vendors\ClassIsland\ClassIsland.Shared\ClassIsland.Shared.csproj" />
   </ItemGroup>
 
   <!-- 测试插件只参与构建顺序，不被测试程序集引用，以免被加载到默认加载上下文中。 -->
@@ -33,6 +37,16 @@
       <Output TaskParameter="TargetOutputs" ItemName="_TestPluginAssembly" />
     </MSBuild>
     <Copy SourceFiles="@(_TestPluginAssembly)" DestinationFolder="$(OutDir)test-plugins" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 服务器构建时生成的内置插件。 -->
+  <Target Name="CopyServerBuiltinPlugins" AfterTargets="Build">
+    <ItemGroup>
+      <_ServerBuiltinPlugin Include="..\..\src\Aglaea.Server\bin\$(Configuration)\$(TargetFramework)\plugins\builtin\**\*.*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(OutDir)builtin-plugins" />
+    <Copy SourceFiles="@(_ServerBuiltinPlugin)"
+          DestinationFiles="@(_ServerBuiltinPlugin->'$(OutDir)builtin-plugins\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 
 </Project>

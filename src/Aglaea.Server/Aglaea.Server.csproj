@@ -9,6 +9,8 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <!-- 由宿主提供，供客户端绑定插件共享。 -->
+    <PackageReference Include="Grpc.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +27,8 @@
   <ItemGroup>
     <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Core\Aglaea.Plugins.ClassIsland.Core.csproj"
                          PluginId="aglaea.classisland.core" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.V2\Aglaea.Plugins.ClassIsland.V2.csproj"
+                         PluginId="aglaea.classisland.v2" />
     <ProjectReference Include="@(AglaeaBuiltinPlugin)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>
