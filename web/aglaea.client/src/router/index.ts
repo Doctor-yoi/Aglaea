@@ -20,6 +20,12 @@ const router = createRouter({
           meta: { title: '概览', requiresAuth: true },
         },
         {
+          path: 'profile',
+          name: 'profile',
+          component: () => import('@/views/profile/ProfileView.vue'),
+          meta: { title: '个人设置', requiresAuth: true },
+        },
+        {
           path: 'forbidden',
           name: 'forbidden',
           component: () => import('@/views/ForbiddenView.vue'),
