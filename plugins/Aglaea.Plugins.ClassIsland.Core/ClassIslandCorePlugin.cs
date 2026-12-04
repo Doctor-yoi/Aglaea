@@ -29,6 +29,7 @@ public sealed class ClassIslandCorePlugin : AglaeaPlugin
         services.AddScoped<ManifestService>();
         services.AddScoped<ConfigObjectService>();
         services.AddScoped<ClassIslandCommandSender>();
+        services.AddSingleton<ClientConfigRequests>();
         services.AddSingleton<ManifestRefreshQueue>();
         services.AddSingleton<IClientEventListener>(sp => sp.GetRequiredService<ManifestRefreshQueue>());
         services.AddHostedService(sp => sp.GetRequiredService<ManifestRefreshQueue>());
