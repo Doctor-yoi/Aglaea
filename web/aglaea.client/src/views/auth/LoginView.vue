@@ -26,9 +26,13 @@ const rules: FormRules = {
   password: { required: true, message: '请输入密码', trigger: 'blur' },
 }
 
-const notice = computed(() => auth.sessionEndReason === 'expired' && !errorMessage.value
-  ? '登录已过期或已在其它地方退出，请重新登录。'
-  : '')
+const alert = computed(() => {
+  if (errorMessage.value) {
+    return { type: 'error' as const, text: errorMessage.value }
+  }
+
+  return auth.sessionEndReason === 'expired' ? { type: 'warning' as const, text: '登录已过期，请重新登录。' } : null
+})
 
 const codeValue = computed(() => form.code.join(''))
 const canSubmitTwoFactor = computed(() => useRecoveryCode.value
@@ -47,11 +51,12 @@ async function submit() {
 
   submitting.value = true
   try {
+    const twoFactor = step.value === 'twoFactor'
     await auth.login({
       userName: form.userName,
       password: form.password,
-      twoFactorCode: step.value === 'twoFactor' && !useRecoveryCode.value ? codeValue.value : undefined,
-      twoFactorRecoveryCode: step.value === 'twoFactor' && useRecoveryCode.value ? form.recoveryCode : undefined,
+      twoFactorCode: twoFactor && !useRecoveryCode.value ? codeValue.value : undefined,
+      twoFactorRecoveryCode: twoFactor && useRecoveryCode.value ? form.recoveryCode : undefined,
     })
     await router.replace(getSafeRedirect(route.query.redirect))
   } catch (error) {
@@ -62,10 +67,8 @@ async function submit() {
 
     if (isApiError(error, 'invalid_two_factor_code')) {
       form.code = []
-    }
-
-    if (isApiError(error, 'invalid_credentials') || isApiError(error, 'locked_out')
-      || isApiError(error, 'account_disabled')) {
+    } else if (step.value === 'twoFactor') {
+      // 密码错误、账户锁定或停用：回到第一步。
       backToCredentials()
     }
 
@@ -82,11 +85,6 @@ function backToCredentials() {
   useRecoveryCode.value = false
 }
 
-function toggleRecoveryCode() {
-  useRecoveryCode.value = !useRecoveryCode.value
-  errorMessage.value = ''
-}
-
 watch(codeValue, (value) => {
   if (value.length === 6 && !submitting.value) {
     void submit()
@@ -96,72 +94,34 @@ watch(codeValue, (value) => {
 
 <template>
   <div>
-    <template v-if="step === 'credentials'">
-      <h2 class="text-2xl font-semibold">登录</h2>
-      <p class="mt-2 text-sm text-fg-3">使用管理员分配的账户登录 Aglaea 集控。</p>
-    </template>
-    <template v-else>
-      <h2 class="text-2xl font-semibold">两步验证</h2>
-      <p class="mt-2 text-sm text-fg-3">
-        {{ useRecoveryCode ? '请输入一个未使用过的恢复代码。每个恢复代码只能使用一次。' : '请打开验证器应用，输入显示的 6 位验证码。' }}
-      </p>
-    </template>
+    <h1 class="mb-6 text-xl font-semibold">{{ step === 'credentials' ? '登录 Aglaea' : '两步验证' }}</h1>
 
-    <n-alert v-if="errorMessage" type="error" class="mt-6" :show-icon="true">{{ errorMessage }}</n-alert>
-    <n-alert v-else-if="notice" type="warning" class="mt-6" :show-icon="true">{{ notice }}</n-alert>
+    <n-alert v-if="alert" :type="alert.type" :show-icon="false" class="mb-5">{{ alert.text }}</n-alert>
 
-    <n-form
-      v-if="step === 'credentials'"
-      ref="formRef"
-      class="mt-6"
-      :model="form"
-      :rules="rules"
-      size="large"
-      @submit.prevent="submit"
-    >
-      <n-form-item label="用户名" path="userName">
+    <n-form v-if="step === 'credentials'" ref="formRef" :model="form" :rules="rules" :show-label="false" @submit.prevent="submit">
+      <n-form-item path="userName">
         <n-input v-model:value="form.userName" placeholder="用户名" autocomplete="username" :input-props="{ autofocus: true }" />
       </n-form-item>
-      <n-form-item label="密码" path="password">
-        <n-input
-          v-model:value="form.password"
-          type="password"
-          show-password-on="click"
-          placeholder="密码"
-          autocomplete="current-password"
-        />
+      <n-form-item path="password">
+        <n-input v-model:value="form.password" type="password" show-password-on="click" placeholder="密码" autocomplete="current-password" />
       </n-form-item>
-      <n-button type="primary" attr-type="submit" block size="large" :loading="submitting">登录</n-button>
+      <n-button type="primary" attr-type="submit" block :loading="submitting">登录</n-button>
     </n-form>
 
-    <n-form v-else class="mt-6" size="large" @submit.prevent="submit">
-      <n-form-item v-if="!useRecoveryCode" label="验证码" :show-feedback="false">
-        <n-input-otp v-model:value="form.code" :length="6" block :disabled="submitting" />
+    <n-form v-else :show-label="false" @submit.prevent="submit">
+      <n-form-item :show-feedback="false">
+        <n-input-otp v-if="!useRecoveryCode" v-model:value="form.code" :length="6" block :disabled="submitting" />
+        <n-input v-else v-model:value="form.recoveryCode" placeholder="恢复代码" autocomplete="one-time-code" />
       </n-form-item>
-      <n-form-item v-else label="恢复代码" :show-feedback="false">
-        <n-input v-model:value="form.recoveryCode" placeholder="XXXXX-XXXXX" autocomplete="one-time-code" />
-      </n-form-item>
-      <n-button
-        class="mt-6"
-        type="primary"
-        attr-type="submit"
-        block
-        size="large"
-        :disabled="!canSubmitTwoFactor"
-        :loading="submitting"
-      >
-        验证并登录
+      <n-button class="mt-5" type="primary" attr-type="submit" block :disabled="!canSubmitTwoFactor" :loading="submitting">
+        验证
       </n-button>
-      <div class="mt-4 flex items-center justify-between text-sm">
-        <n-button text @click="backToCredentials">返回</n-button>
-        <n-button text type="primary" @click="toggleRecoveryCode">
-          {{ useRecoveryCode ? '使用验证器应用' : '无法使用验证器？使用恢复代码' }}
+      <div class="mt-4 flex justify-between">
+        <n-button text size="small" @click="backToCredentials">返回</n-button>
+        <n-button text size="small" @click="useRecoveryCode = !useRecoveryCode; errorMessage = ''">
+          {{ useRecoveryCode ? '使用验证码' : '使用恢复代码' }}
         </n-button>
       </div>
     </n-form>
-
-    <p class="mt-10 text-xs leading-relaxed text-fg-3">
-      忘记密码或丢失验证器设备时，请联系系统管理员重置。
-    </p>
   </div>
 </template>

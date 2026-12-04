@@ -55,12 +55,6 @@ function toOption(item: NavItem): MenuOption {
   }
 }
 
-const groupLabels: Record<NonNullable<NavItem['group']>, string> = {
-  main: '管理',
-  system: '系统',
-  plugins: '插件功能',
-}
-
 const menuOptions = computed<MenuOption[]>(() => {
   const items = [...coreNavItems, ...plugins.menus].filter(visible)
   const options: MenuOption[] = []
@@ -72,16 +66,11 @@ const menuOptions = computed<MenuOption[]>(() => {
       continue
     }
 
-    if (group === 'main') {
-      options.push(...groupItems.map(toOption))
-    } else {
-      options.push({
-        type: 'group',
-        key: `group-${group}`,
-        label: groupLabels[group],
-        children: groupItems.map(toOption),
-      })
+    if (options.length > 0) {
+      options.push({ type: 'divider', key: `divider-${group}` })
     }
+
+    options.push(...groupItems.map(toOption))
   }
 
   return options
@@ -115,15 +104,6 @@ const themeIcon = computed(() => themeStore.mode === 'light'
   : themeStore.mode === 'dark' ? MoonOutline : DesktopOutline)
 
 const accountOptions = computed<DropdownOption[]>(() => [
-  {
-    key: 'header',
-    type: 'render',
-    render: () => h('div', { class: 'px-4 py-2' }, [
-      h('div', { class: 'font-medium' }, displayName.value),
-      h('div', { class: 'text-xs text-fg-3' }, `${auth.user?.userName ?? ''}${auth.user?.isRoot ? ' · root' : ''}`),
-    ]),
-  },
-  { key: 'divider', type: 'divider' },
   ...(router.hasRoute('profile')
     ? [{ label: '个人设置', key: 'profile', icon: renderIcon(PersonCircleOutline) }]
     : []),
@@ -139,7 +119,7 @@ async function handleAccountSelect(key: string | number) {
   } else if (key === 'logout-all') {
     dialog.warning({
       title: '在所有设备上退出',
-      content: '你在所有浏览器和设备上的登录都会失效，需要重新登录。确定继续吗？',
+      content: '所有浏览器和设备上的登录都会失效。',
       positiveText: '退出',
       negativeText: '取消',
       onPositiveClick: async () => {
@@ -188,7 +168,7 @@ onMounted(() => {
     </n-layout-sider>
     <n-layout :native-scrollbar="false" content-class="min-h-full flex flex-col">
       <n-layout-header bordered class="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 px-6">
-        <div class="min-w-0 flex-1 truncate text-base font-medium">{{ route.meta.title }}</div>
+        <div class="min-w-0 flex-1" />
         <RealtimeStatus />
         <n-dropdown trigger="click" :options="themeOptions" :value="themeStore.mode" @select="(key: string) => themeStore.setMode(key as ThemeMode)">
           <n-button quaternary circle aria-label="切换主题">
