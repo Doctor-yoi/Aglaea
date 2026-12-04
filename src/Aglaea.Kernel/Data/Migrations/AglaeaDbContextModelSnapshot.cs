@@ -100,6 +100,84 @@ namespace Aglaea.Kernel.Data.Migrations
                     b.ToTable("RoleAssignments", (string)null);
                 });
 
+            modelBuilder.Entity("Aglaea.Kernel.Clients.Client", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ApprovalState")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("BindingId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.PrimitiveCollection<List<string>>("Capabilities")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("ClientVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ComputerName")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("Cuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("EnrollmentCodeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("HardwareFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Info")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("LastIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("OrgNodeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ComputerName");
+
+                    b.HasIndex("Cuid")
+                        .IsUnique();
+
+                    b.HasIndex("EnrollmentCodeId");
+
+                    b.HasIndex("HardwareFingerprint");
+
+                    b.HasIndex("OrgNodeId");
+
+                    b.ToTable("Clients", (string)null);
+                });
+
             modelBuilder.Entity("Aglaea.Kernel.Identity.AglaeaUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -394,6 +472,20 @@ namespace Aglaea.Kernel.Data.Migrations
                     b.Navigation("Role");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Aglaea.Kernel.Clients.Client", b =>
+                {
+                    b.HasOne("Aglaea.Kernel.Organization.EnrollmentCode", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentCodeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Aglaea.Kernel.Organization.OrgNode", null)
+                        .WithMany()
+                        .HasForeignKey("OrgNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Aglaea.Kernel.Organization.EnrollmentCode", b =>

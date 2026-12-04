@@ -1,4 +1,5 @@
 using Aglaea.Kernel.Access;
+using Aglaea.Kernel.Clients;
 using Aglaea.Kernel.Identity;
 using Aglaea.Kernel.Organization;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
@@ -45,6 +46,11 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
     /// 在组织树节点上授予的角色。
     /// </summary>
     public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
+
+    /// <summary>
+    /// 客户端。
+    /// </summary>
+    public DbSet<Client> Clients => Set<Client>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder builder)
@@ -115,6 +121,28 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
             b.HasOne(a => a.User).WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne(a => a.Role).WithMany().HasForeignKey(a => a.RoleId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne(a => a.OrgNode).WithMany().HasForeignKey(a => a.OrgNodeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Client>(b =>
+        {
+            b.ToTable("Clients");
+            b.HasIndex(c => c.Cuid).IsUnique();
+            b.HasIndex(c => c.OrgNodeId);
+            b.HasIndex(c => c.HardwareFingerprint);
+            b.HasIndex(c => c.ComputerName);
+            b.Property(c => c.BindingId).HasMaxLength(Client.MaxBindingIdLength);
+            b.Property(c => c.DisplayName).HasMaxLength(Client.MaxDisplayNameLength);
+            b.Property(c => c.Note).HasMaxLength(Client.MaxNoteLength);
+            b.Property(c => c.ApprovalState).HasConversion<string>().HasMaxLength(16);
+            b.Property(c => c.LastIp).HasMaxLength(64);
+            b.Property(c => c.ClientVersion).HasMaxLength(64);
+            b.Property(c => c.ComputerName).HasMaxLength(128);
+            b.Property(c => c.HardwareFingerprint).HasMaxLength(64);
+            b.Property(c => c.Info).HasColumnType("jsonb")
+                .HasConversion(ClientInfoJson.Converter, ClientInfoJson.Comparer);
+            b.HasOne<OrgNode>().WithMany().HasForeignKey(c => c.OrgNodeId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<EnrollmentCode>().WithMany().HasForeignKey(c => c.EnrollmentCodeId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

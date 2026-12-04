@@ -33,6 +33,8 @@ public static class KernelPermissions
     public const string RolesManage = "roles.manage";
     public const string UsersManage = "users.manage";
     public const string PluginsManage = "plugins.manage";
+    public const string ClientsRead = "clients.read";
+    public const string ClientsManage = "clients.manage";
 
     internal const string SourceId = "kernel";
 
@@ -40,6 +42,8 @@ public static class KernelPermissions
     [
         new(OrgManage, "管理组织架构", "在节点下创建子节点，修改、移动、删除子树中的节点。", false, SourceId),
         new(EnrollmentManage, "管理注册码", "创建与作废客户端注册码。", false, SourceId),
+        new(ClientsRead, "查看客户端", "查看子树中的客户端、在线状态与客户端信息。", false, SourceId),
+        new(ClientsManage, "管理客户端", "审批、重命名、移动、合并、删除子树中的客户端。移动时需要在目标节点上也拥有此权限。", false, SourceId),
         new(RolesAssign, "授予角色", "在子树中为用户授予或撤销角色。只能授予自己在该节点上拥有全部权限的角色。", false, SourceId),
         new(RolesManage, "管理角色", "创建、修改、删除角色。", true, SourceId),
         new(UsersManage, "管理用户", "创建、停用用户，重置用户密码。", true, SourceId),

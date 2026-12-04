@@ -1,6 +1,8 @@
 using Aglaea.Kernel.Access;
+using Aglaea.Kernel.Clients;
 using Aglaea.Kernel.Organization;
 using Aglaea.PluginSdk;
+using Aglaea.PluginSdk.Clients;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -27,6 +29,16 @@ public static class KernelServiceCollectionExtensions
         services.AddScoped<AccessControl>();
         services.AddScoped<IAccessControl>(sp => sp.GetRequiredService<AccessControl>());
         services.AddScoped<RoleService>();
+
+        services.AddOptions<ClientRegistryOptions>().BindConfiguration(ClientRegistryOptions.SectionName);
+        services.AddSingleton<ClientSessionTracker>();
+        services.AddSingleton<ClientEventDispatcher>();
+        services.AddSingleton<IClientEventPublisher>(sp => sp.GetRequiredService<ClientEventDispatcher>());
+        services.AddHostedService(sp => sp.GetRequiredService<ClientEventDispatcher>());
+        services.AddScoped<ClientRegistry>();
+        services.AddScoped<IClientRegistry>(sp => sp.GetRequiredService<ClientRegistry>());
+        services.AddScoped<ClientService>();
+        services.AddHostedService<ClientSessionSweeper>();
         return services;
     }
 }
