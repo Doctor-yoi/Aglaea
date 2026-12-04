@@ -14,7 +14,10 @@ namespace Aglaea.Testing;
 /// </remarks>
 public sealed class PostgresFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    // 每个测试数据库有自己的连接池，空闲连接会保留一段时间，默认的 100 个连接不够用。
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine")
+        .WithCommand("-c", "max_connections=1000")
+        .Build();
 
     /// <summary>
     /// 返回一个新的、尚不存在的数据库的连接字符串。数据库在迁移时创建。
