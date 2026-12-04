@@ -1,10 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { hasSession } from '@/services/session'
+import { getSafeRedirect, useAuthStore } from '@/stores/auth'
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/',
+      name: 'console',
       component: () => import('@/layouts/ConsoleLayout.vue'),
       children: [
         {
@@ -16,12 +20,83 @@ const router = createRouter({
       ],
     },
     {
+      path: '/auth',
+      component: () => import('@/layouts/AuthLayout.vue'),
+      children: [
+        {
+          path: '/login',
+          name: 'login',
+          component: () => import('@/views/auth/LoginView.vue'),
+          meta: { title: '登录' },
+        },
+        {
+          path: '/setup',
+          name: 'setup',
+          component: () => import('@/views/auth/SetupView.vue'),
+          meta: { title: '初始化' },
+        },
+      ],
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),
       meta: { title: '页面不存在' },
     },
   ],
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+
+  // 未初始化的服务器只能访问初始化页。服务器不可达时继续导航，由页面显示错误。
+  if (auth.initialized !== true) {
+    try {
+      await auth.checkInitialized()
+    } catch {
+      // 忽略
+    }
+  }
+
+  if (auth.initialized === false) {
+    return to.name === 'setup' ? true : { name: 'setup', replace: true }
+  }
+
+  if (to.name === 'setup') {
+    return { name: hasSession() ? 'home' : 'login', replace: true }
+  }
+
+  if (to.name === 'login') {
+    if (!hasSession()) {
+      return true
+    }
+
+    try {
+      await auth.ensureLoaded()
+      return hasSession() ? getSafeRedirect(to.query.redirect) : true
+    } catch {
+      return true
+    }
+  }
+
+  if (!to.meta.requiresAuth) {
+    return true
+  }
+
+  if (!hasSession()) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  try {
+    await auth.ensureLoaded()
+  } catch {
+    if (!hasSession()) {
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
+    // 网络错误时继续导航，页面会显示加载失败。
+  }
+
+  return true
 })
 
 router.afterEach((to) => {

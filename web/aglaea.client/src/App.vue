@@ -9,6 +9,7 @@ const themeStore = useThemeStore()
 
 <template>
   <n-config-provider
+    class="h-full"
     :theme="themeStore.isDark ? darkTheme : null"
     :theme-overrides="themeOverrides"
     :locale="zhCN"
@@ -19,7 +20,11 @@ const themeStore = useThemeStore()
       <n-dialog-provider>
         <n-notification-provider>
           <n-message-provider>
-            <router-view />
+            <n-modal-provider>
+              <n-element tag="div" class="h-full">
+                <router-view />
+              </n-element>
+            </n-modal-provider>
           </n-message-provider>
         </n-notification-provider>
       </n-dialog-provider>

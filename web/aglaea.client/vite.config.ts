@@ -20,7 +20,12 @@ export default defineConfig({
     plugin(),
     tailwindcss(),
     AutoImport({
-      imports: ['vue', 'vue-router', 'pinia'],
+      imports: [
+        'vue',
+        'vue-router',
+        'pinia',
+        { 'naive-ui': ['useDialog', 'useMessage', 'useNotification', 'useLoadingBar', 'useThemeVars'] },
+      ],
       dts: 'src/auto-imports.d.ts',
       dtsMode: 'overwrite',
       vueTemplate: true,
