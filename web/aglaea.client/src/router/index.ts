@@ -1,7 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { hasSession } from '@/services/session'
+import { usePermissionCheck } from '@/navigation'
 import { getSafeRedirect, useAuthStore } from '@/stores/auth'
+import { useOrgStore } from '@/stores/org'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,6 +18,12 @@ const router = createRouter({
           name: 'home',
           component: () => import('@/views/HomeView.vue'),
           meta: { title: '概览', requiresAuth: true },
+        },
+        {
+          path: 'forbidden',
+          name: 'forbidden',
+          component: () => import('@/views/ForbiddenView.vue'),
+          meta: { title: '没有权限', requiresAuth: true },
         },
       ],
     },
@@ -89,11 +97,16 @@ router.beforeEach(async (to) => {
 
   try {
     await auth.ensureLoaded()
+    await useOrgStore().load()
   } catch {
     if (!hasSession()) {
       return { name: 'login', query: { redirect: to.fullPath } }
     }
     // 网络错误时继续导航，页面会显示加载失败。
+  }
+
+  if (auth.access && !usePermissionCheck()(to.meta)) {
+    return { name: 'forbidden', query: { from: to.fullPath }, replace: true }
   }
 
   return true

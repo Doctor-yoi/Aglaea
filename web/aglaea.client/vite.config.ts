@@ -45,7 +45,8 @@ export default defineConfig({
   server: {
     port: parseInt(env.PORT ?? env.DEV_SERVER_PORT ?? '5173'),
     proxy: {
-      '^/api': { target, secure: false },
+      // /api/v1/realtime 使用 WebSocket。
+      '^/api': { target, secure: false, ws: true },
       '^/hubs': { target, secure: false, ws: true },
       '^/plugins-web': { target, secure: false },
       '^/openapi': { target, secure: false },
