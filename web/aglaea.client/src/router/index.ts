@@ -20,6 +20,16 @@ const router = createRouter({
           meta: { title: '概览', requiresAuth: true },
         },
         {
+          path: 'org',
+          name: 'org',
+          component: () => import('@/views/org/OrgView.vue'),
+          meta: {
+            title: '组织架构',
+            requiresAuth: true,
+            permission: ['org.manage', 'enrollment.manage', 'clients.read', 'roles.assign'],
+          },
+        },
+        {
           path: 'profile',
           name: 'profile',
           component: () => import('@/views/profile/ProfileView.vue'),
