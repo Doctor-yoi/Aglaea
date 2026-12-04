@@ -7,6 +7,7 @@ import {
   GitNetworkOutline,
   HomeOutline,
   PeopleOutline,
+  SettingsOutline,
   ShieldCheckmarkOutline,
 } from '@vicons/ionicons5'
 
@@ -90,6 +91,7 @@ export const coreNavItems: NavItem[] = [
     group: 'system',
     order: 40,
   },
+  { key: 'settings', label: '设置', icon: SettingsOutline, to: { name: 'settings' }, group: 'system', order: 50 },
 ]
 
 /**

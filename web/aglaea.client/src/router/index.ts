@@ -67,6 +67,12 @@ const router = createRouter({
           meta: { title: '操作日志', requiresAuth: true, permission: 'logs.read', global: true },
         },
         {
+          path: 'settings',
+          name: 'settings',
+          component: () => import('@/views/settings/SettingsView.vue'),
+          meta: { title: '设置', requiresAuth: true },
+        },
+        {
           path: 'profile',
           name: 'profile',
           component: () => import('@/views/profile/ProfileView.vue'),
