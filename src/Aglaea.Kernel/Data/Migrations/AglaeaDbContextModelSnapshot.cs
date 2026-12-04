@@ -448,6 +448,27 @@ namespace Aglaea.Kernel.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Aglaea.Kernel.Plugins.PluginData", b =>
+                {
+                    b.Property<string>("PluginId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("PluginId", "Key");
+
+                    b.ToTable("PluginData", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")

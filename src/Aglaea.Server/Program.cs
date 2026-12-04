@@ -60,11 +60,13 @@ api.MapOperationLogEndpoints();
 api.MapPluginManagementEndpoints();
 app.MapAglaeaRealtime();
 
+// 插件数据库迁移失败的插件不映射端点，因此迁移在映射插件之前进行。
+await app.MigrateAglaeaDatabaseAsync();
+await app.MigratePluginDatabasesAsync();
 app.MapAglaeaPlugins();
 
 app.MapFallbackToFile("/index.html");
 
-await app.MigrateAglaeaDatabaseAsync();
 await app.LogSetupTokenIfUninitializedAsync();
 await app.RunAsync();
 

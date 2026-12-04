@@ -2,8 +2,10 @@ using Aglaea.Kernel.Access;
 using Aglaea.Kernel.Auditing;
 using Aglaea.Kernel.Clients;
 using Aglaea.Kernel.Organization;
+using Aglaea.Kernel.Plugins;
 using Aglaea.PluginSdk;
 using Aglaea.PluginSdk.Clients;
+using Aglaea.PluginSdk.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -41,6 +43,9 @@ public static class KernelServiceCollectionExtensions
         services.AddScoped<ClientService>();
         services.AddScoped<IClientDirectory, ClientDirectory>();
         services.AddHostedService<ClientSessionSweeper>();
+
+        services.AddSingleton<IPluginDatabaseConnection, PluginDatabaseConnection>();
+        services.AddScoped(typeof(IPluginStore<>), typeof(PluginStore<>));
 
         services.AddScoped<OperationLogService>();
         services.AddSingleton<OperationLogRetentionService>();

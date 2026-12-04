@@ -85,3 +85,10 @@ capabilities:               # 插件功能依赖的客户端能力
 ## 数据
 
 只使用 PostgreSQL。内核使用 `public` schema，每个插件使用独立的 `plugin_<id>` schema 与独立的迁移。开发时由 Aspire 自动拉起 PostgreSQL，部署时可以用导出的 docker-compose 一键拉起。
+
+插件有两种保存数据的方式：
+
+- **独立 schema**：继承 `PluginDbContext`，用 `services.AddPluginDbContext<T>(context)` 注册。schema 名为 `plugin_` 加上把 `.`、`-` 替换为 `_` 的插件 ID（超过 63 个字符时截断并附加哈希），迁移历史表也在该 schema 中。服务器启动时在映射插件端点之前按加载顺序执行迁移，迁移失败的插件及必需依赖它的插件标记为加载失败，不映射端点。迁移用 `dotnet ef migrations add` 生成，设计时工厂使用 `PluginDatabase.CreateDesignTimeOptions<T>(插件 ID)`；生成时 SDK 程序集需要在插件的输出目录中。
+- **键值存储**：注入 `IPluginStore<插件入口类型>`，值以 JSON 保存在内核的 `PluginData` 表中，适合设置等少量数据。
+
+插件卸载后数据保留。

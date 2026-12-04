@@ -155,6 +155,47 @@ public sealed class PluginApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MigratesPluginDatabaseAndKeepsPluginDataAcrossRestarts()
+    {
+        using var package = SamplePackage();
+        await _root.PostAsync("/api/v1/plugins", PackageContent(package), Ct);
+        await RestartAsync();
+
+        Assert.Equal(HttpStatusCode.OK, (await _root.PostAsync("/sample/notes?text=第一条", null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _root.PostAsync("/sample/notes?text=第二条", null, Ct)).StatusCode);
+        Assert.Equal("1", await (await _root.PostAsync("/sample/counter", null, Ct)).Content.ReadAsStringAsync(Ct));
+        Assert.Equal("2", await (await _root.PostAsync("/sample/counter", null, Ct)).Content.ReadAsStringAsync(Ct));
+
+        // 插件的表与迁移历史都位于插件自己的 schema 中。
+        var tables = await _factory.WithDbAsync(db => db.Database.SqlQuery<string>($"""
+            SELECT table_name AS "Value" FROM information_schema.tables
+            WHERE table_schema = 'plugin_aglaea_test_sample' ORDER BY table_name
+            """).ToListAsync(Ct));
+        Assert.Equal(["Notes", "__EFMigrationsHistory"], tables);
+
+        await RestartAsync();
+        Assert.Equal(["第一条", "第二条"], await _root.GetFromJsonAsync<List<string>>("/sample/notes", Ct));
+        Assert.Equal("3", await (await _root.PostAsync("/sample/counter", null, Ct)).Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task PluginFailsToLoadWhenDatabaseMigrationFails()
+    {
+        using var package = SamplePackage();
+        await _root.PostAsync("/api/v1/plugins", PackageContent(package), Ct);
+        // 预先占用插件要创建的表，使迁移失败。
+        await _factory.WithDbAsync(db => db.Database.ExecuteSqlRawAsync(
+            "CREATE SCHEMA plugin_aglaea_test_sample; CREATE TABLE plugin_aglaea_test_sample.\"Notes\" (x int);", Ct));
+
+        await RestartAsync();
+
+        var plugin = (await FindAsync())!;
+        Assert.Equal(PluginStatus.Failed, plugin.Status);
+        Assert.StartsWith("数据库迁移失败", plugin.Error);
+        Assert.Equal(HttpStatusCode.NotFound, (await _root.GetAsync("/sample/greet", Ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task CancelsPendingInstallation()
     {
         using var package = SamplePackage();

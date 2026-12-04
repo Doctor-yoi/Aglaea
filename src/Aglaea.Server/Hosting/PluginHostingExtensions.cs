@@ -43,6 +43,13 @@ public static class PluginHostingExtensions
     }
 
     /// <summary>
+    /// 迁移插件数据库。迁移失败的插件不会映射端点。
+    /// </summary>
+    /// <remarks>必须在内核数据库迁移之后、<see cref="MapAglaeaPlugins"/> 之前调用。</remarks>
+    public static Task MigratePluginDatabasesAsync(this WebApplication app) =>
+        PluginDatabaseMigrator.MigrateAsync(app.Services, app.Services.GetRequiredService<ILogger<PluginHost>>());
+
+    /// <summary>
     /// 映射插件的端点与插件前端文件。
     /// </summary>
     public static void MapAglaeaPlugins(this WebApplication app)

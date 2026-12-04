@@ -3,6 +3,7 @@ using Aglaea.Kernel.Auditing;
 using Aglaea.Kernel.Clients;
 using Aglaea.Kernel.Identity;
 using Aglaea.Kernel.Organization;
+using Aglaea.Kernel.Plugins;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +58,11 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
     /// 操作日志。
     /// </summary>
     public DbSet<OperationLog> OperationLogs => Set<OperationLog>();
+
+    /// <summary>
+    /// 插件键值存储。
+    /// </summary>
+    public DbSet<PluginData> PluginData => Set<PluginData>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder builder)
@@ -169,6 +175,14 @@ public class AglaeaDbContext(DbContextOptions<AglaeaDbContext> options)
             b.Property(l => l.RouteValues).HasColumnType("jsonb");
             b.Property(l => l.RemoteIp).HasMaxLength(64);
             b.Property(l => l.UserAgent).HasMaxLength(OperationLog.MaxUserAgentLength);
+        });
+
+        builder.Entity<PluginData>(b =>
+        {
+            b.ToTable("PluginData");
+            b.HasKey(d => new { d.PluginId, d.Key });
+            b.Property(d => d.Key).HasMaxLength(PluginSdk.Data.PluginDatabase.MaxStoreKeyLength);
+            b.Property(d => d.Value).HasColumnType("jsonb");
         });
     }
 }

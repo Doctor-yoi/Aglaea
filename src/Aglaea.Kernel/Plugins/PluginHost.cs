@@ -91,6 +91,20 @@ public sealed class PluginHost
     }
 
     /// <summary>
+    /// 将插件标记为加载失败，并将必需依赖它的已加载插件一并标记为加载失败。
+    /// </summary>
+    internal void FailWithDependents(LoadedPlugin plugin, string error)
+    {
+        plugin.Fail(error);
+        foreach (var dependent in LoadedPlugins.Where(p =>
+                         p.Manifest.Dependencies.Any(d => d.IsRequired && d.Id == plugin.Manifest.Id))
+                     .ToList())
+        {
+            FailWithDependents(dependent, $"必需的依赖 {plugin.Manifest.Id} 加载失败。");
+        }
+    }
+
+    /// <summary>
     /// 调用所有已加载插件的 <see cref="AglaeaPlugin.MapEndpoints"/>。
     /// </summary>
     public void MapPluginEndpoints(IEndpointRouteBuilder endpoints)
