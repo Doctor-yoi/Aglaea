@@ -1,3 +1,4 @@
+using Aglaea.Testing;
 using System.Runtime.Loader;
 using Aglaea.Kernel.Access;
 using Aglaea.Kernel.Plugins;
@@ -197,6 +198,63 @@ public sealed class PluginHostTests : IDisposable
         host.Uninstall(SampleId);
 
         Assert.Empty(Load().Plugins);
+    }
+
+    [Fact]
+    public void UninstallingCancelsPendingInstallOfNewPlugin()
+    {
+        var host = Load();
+        using var package = BuildPackage(SampleId, SampleAssembly);
+        host.StageInstall(package);
+        Assert.Equal([SampleId], host.GetPendingChanges().Installs.Select(m => m.Id));
+
+        host.Uninstall(SampleId);
+
+        Assert.Empty(host.GetPendingChanges().Installs);
+        Assert.Empty(Load().Plugins);
+        Assert.Throws<KeyNotFoundException>(() => host.Uninstall(SampleId));
+    }
+
+    [Fact]
+    public void UninstallingBuiltinPluginCancelsPendingUpdateOnly()
+    {
+        AddBuiltin(SampleId, SampleAssembly, version: "1.0.0");
+        var host = Load();
+        using var package = BuildPackage(SampleId, SampleAssembly, version: "2.0.0");
+        host.StageInstall(package);
+
+        host.Uninstall(SampleId);
+
+        Assert.Empty(host.GetPendingChanges().Installs);
+        Assert.Empty(host.GetPendingChanges().Uninstalls);
+        var reloaded = Load();
+        Assert.Equal("1.0.0", Get(reloaded, SampleId).Manifest.Version);
+        Assert.Throws<InvalidOperationException>(() => reloaded.Uninstall(SampleId));
+    }
+
+    [Fact]
+    public void ReportsPendingChanges()
+    {
+        AddBuiltin(SampleId, SampleAssembly);
+        using (var dependent = BuildPackage(DependentId, DependentAssembly))
+        {
+            Load().StageInstall(dependent);
+        }
+
+        var host = Load();
+        using var update = BuildPackage(DependentId, DependentAssembly, version: "2.0.0");
+        host.StageInstall(update);
+        host.SetEnabled(SampleId, false);
+
+        var pending = host.GetPendingChanges();
+        Assert.Equal("2.0.0", Assert.Single(pending.Installs).Version);
+        Assert.Equal([SampleId], pending.Disabled);
+        Assert.Empty(pending.Uninstalls);
+
+        host.Uninstall(DependentId);
+        pending = host.GetPendingChanges();
+        Assert.Empty(pending.Installs);
+        Assert.Equal([DependentId], pending.Uninstalls);
     }
 
     [Fact]

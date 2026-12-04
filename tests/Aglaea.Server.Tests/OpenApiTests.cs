@@ -26,7 +26,8 @@ public sealed class OpenApiTests(PostgresFixture postgres)
                      "/api/v1/org/nodes/{id}/enrollment-codes", "/api/v1/auth/me/access", "/api/v1/roles",
                      "/api/v1/role-assignments", "/api/v1/users", "/api/v1/permissions", "/api/v1/clients",
                      "/api/v1/clients/{id}", "/api/v1/clients/{id}/capabilities", "/api/v1/clients/{id}/merge",
-                     "/api/v1/org/nodes/{id}/client-summary",
+                     "/api/v1/org/nodes/{id}/client-summary", "/api/v1/operation-logs", "/api/v1/plugins",
+                     "/api/v1/plugins/{id}", "/api/v1/plugins/web-entries",
                  })
         {
             Assert.True(paths.TryGetProperty(path, out _), $"OpenAPI 文档中缺少 {path}。");

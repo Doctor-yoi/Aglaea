@@ -23,6 +23,8 @@ public sealed class PluginHost
     private readonly PluginStateStore _stateStore;
     private ILogger _logger;
     private readonly List<LoadedPlugin> _plugins = [];
+    // 安装、卸载、启停会读写磁盘上的状态文件与暂存目录，串行执行。
+    private readonly Lock _mutationLock = new();
 
     private PluginHost(PluginHostOptions options, ILogger logger)
     {
@@ -131,10 +133,14 @@ public sealed class PluginHost
             throw new PluginPackageException("这是一个客户端插件包，不能作为服务端插件安装。");
         }
 
-        Directory.CreateDirectory(_options.PendingPath);
-        File.WriteAllBytes(Path.Combine(_options.PendingPath, manifest.Id + ".cipx"), buffer.ToArray());
-        _stateStore.Update(s => s.PendingUninstall.Remove(manifest.Id));
-        IsRestartRequired = true;
+        lock (_mutationLock)
+        {
+            Directory.CreateDirectory(_options.PendingPath);
+            File.WriteAllBytes(PendingPackagePath(manifest.Id), buffer.ToArray());
+            _stateStore.Update(s => s.PendingUninstall.Remove(manifest.Id));
+            IsRestartRequired = true;
+        }
+
         _logger.LogInformation("已暂存插件 {PluginId} {Version}，将在重启后安装。", manifest.Id, manifest.Version);
         return manifest;
     }
@@ -146,47 +152,100 @@ public sealed class PluginHost
     public void SetEnabled(string pluginId, bool enabled)
     {
         EnsureExists(pluginId);
-        _stateStore.Update(s =>
+        lock (_mutationLock)
         {
-            if (enabled)
+            _stateStore.Update(s =>
             {
-                s.Disabled.Remove(pluginId);
-            }
-            else
-            {
-                s.Disabled.Add(pluginId);
-            }
-        });
-        IsRestartRequired = true;
+                if (enabled)
+                {
+                    s.Disabled.Remove(pluginId);
+                }
+                else
+                {
+                    s.Disabled.Add(pluginId);
+                }
+            });
+            IsRestartRequired = true;
+        }
     }
 
     /// <summary>
-    /// 卸载插件，在重启后生效。内置插件不能卸载，只能停用；卸载覆盖了内置插件的已安装版本后，将恢复使用内置版本。
+    /// 卸载插件，在重启后生效。
     /// </summary>
+    /// <remarks>
+    /// 已上传但尚未安装的插件包会被取消安装。内置插件不能卸载，只能停用；但可以取消其待安装的更新包，
+    /// 卸载覆盖了内置插件的已安装版本后，将恢复使用内置版本。
+    /// </remarks>
     /// <exception cref="KeyNotFoundException">插件不存在。</exception>
-    /// <exception cref="InvalidOperationException">插件是内置插件。</exception>
+    /// <exception cref="InvalidOperationException">插件是内置插件，且没有待安装的更新包。</exception>
     public void Uninstall(string pluginId)
     {
-        var plugin = EnsureExists(pluginId);
-        if (plugin.IsBuiltin)
+        lock (_mutationLock)
         {
-            throw new InvalidOperationException("内置插件不能卸载，只能停用。");
-        }
+            var plugin = _plugins.FirstOrDefault(x => x.Manifest.Id == pluginId);
+            var pending = PendingPackagePath(pluginId);
+            var hasPending = PluginPackage.IsValidPluginId(pluginId) && File.Exists(pending);
+            if (plugin == null && !hasPending)
+            {
+                throw new KeyNotFoundException($"找不到插件 {pluginId}。");
+            }
 
-        _stateStore.Update(s => s.PendingUninstall.Add(pluginId));
-        var pending = Path.Combine(_options.PendingPath, pluginId + ".cipx");
-        if (File.Exists(pending))
+            if (plugin is { IsBuiltin: true } && !hasPending)
+            {
+                throw new InvalidOperationException("内置插件不能卸载，只能停用。");
+            }
+
+            if (hasPending)
+            {
+                File.Delete(pending);
+            }
+
+            if (plugin is { IsBuiltin: false })
+            {
+                _stateStore.Update(s => s.PendingUninstall.Add(pluginId));
+            }
+
+            IsRestartRequired = true;
+        }
+    }
+
+    /// <summary>
+    /// 获取等待重启后生效的变更。
+    /// </summary>
+    public PluginPendingChanges GetPendingChanges()
+    {
+        lock (_mutationLock)
         {
-            File.Delete(pending);
-        }
+            var installs = new List<PluginManifest>();
+            if (Directory.Exists(_options.PendingPath))
+            {
+                foreach (var file in Directory.EnumerateFiles(_options.PendingPath, "*.cipx").Order(StringComparer.Ordinal))
+                {
+                    try
+                    {
+                        using var stream = File.OpenRead(file);
+                        using var package = PluginPackage.Open(stream);
+                        installs.Add(package.Manifest);
+                    }
+                    catch (Exception ex) when (ex is PluginPackageException or IOException)
+                    {
+                        _logger.LogWarning(ex, "读取待安装的插件包 {File} 失败。", file);
+                    }
+                }
+            }
 
-        IsRestartRequired = true;
+            var state = _stateStore.Read();
+            return new PluginPendingChanges(installs, state.PendingUninstall.ToHashSet(StringComparer.Ordinal),
+                state.Disabled.ToHashSet(StringComparer.Ordinal));
+        }
     }
 
     /// <summary>
     /// 查询插件是否被设置为停用。
     /// </summary>
     public bool IsDisabled(string pluginId) => _stateStore.Read().Disabled.Contains(pluginId);
+
+    private string PendingPackagePath(string pluginId) => Path.Combine(_options.PendingPath, pluginId + ".cipx");
 
     private LoadedPlugin EnsureExists(string pluginId) =>
         _plugins.FirstOrDefault(x => x.Manifest.Id == pluginId)

@@ -22,4 +22,17 @@
     <ProjectReference Include="..\Aglaea.Testing\Aglaea.Testing.csproj" />
   </ItemGroup>
 
+  <!-- 测试插件只参与构建顺序，不被测试程序集引用，以免被加载到默认加载上下文中。 -->
+  <ItemGroup>
+    <TestPluginProject Include="..\Aglaea.TestPlugins.Sample\Aglaea.TestPlugins.Sample.csproj" />
+    <ProjectReference Include="@(TestPluginProject)" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Target Name="CopyTestPlugins" AfterTargets="Build">
+    <MSBuild Projects="@(TestPluginProject)" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="_TestPluginAssembly" />
+    </MSBuild>
+    <Copy SourceFiles="@(_TestPluginAssembly)" DestinationFolder="$(OutDir)test-plugins" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

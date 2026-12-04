@@ -32,5 +32,6 @@ public sealed class SamplePlugin : AglaeaPlugin
     public override void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/sample/greet", (IGreeter greeter) => greeter.Greet("sample"));
+        endpoints.MapPost("/sample/echo", (string text) => text).WithName("SampleEcho");
     }
 }

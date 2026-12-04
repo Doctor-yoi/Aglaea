@@ -1,3 +1,4 @@
+using Aglaea.Testing;
 using Aglaea.Kernel.Plugins;
 
 namespace Aglaea.Kernel.Tests.Plugins;

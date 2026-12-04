@@ -9,19 +9,48 @@ namespace Aglaea.Server.Tests.Infrastructure;
 /// <summary>
 /// 使用独立数据库与独立数据目录的测试服务器。
 /// </summary>
-public sealed class AglaeaServerFactory(PostgresFixture postgres) : WebApplicationFactory<Program>
+public sealed class AglaeaServerFactory : WebApplicationFactory<Program>
 {
     /// <summary>
     /// 测试服务器使用的初始化令牌。
     /// </summary>
     public const string SetupToken = "test-setup-token";
 
-    private readonly string _dataPath = Path.Combine(Path.GetTempPath(), "aglaea-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _connectionString;
+    private readonly string _dataPath;
+    private bool _ownsData = true;
+
+    public AglaeaServerFactory(PostgresFixture postgres)
+        : this(postgres.CreateDatabaseConnectionString(),
+            Path.Combine(Path.GetTempPath(), "aglaea-tests", Guid.NewGuid().ToString("N")))
+    {
+    }
+
+    private AglaeaServerFactory(string connectionString, string dataPath)
+    {
+        _connectionString = connectionString;
+        _dataPath = dataPath;
+    }
+
+    /// <summary>
+    /// 数据目录（插件目录位于其下的 <c>plugins</c>）。
+    /// </summary>
+    public string DataPath => _dataPath;
+
+    /// <summary>
+    /// 模拟重启：停止当前服务器，返回使用同一数据库与数据目录的新服务器。
+    /// </summary>
+    public async Task<AglaeaServerFactory> RestartAsync()
+    {
+        _ownsData = false;
+        await DisposeAsync();
+        return new AglaeaServerFactory(_connectionString, _dataPath);
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting($"ConnectionStrings:{AglaeaDbContext.ConnectionName}", postgres.CreateDatabaseConnectionString());
+        builder.UseSetting($"ConnectionStrings:{AglaeaDbContext.ConnectionName}", _connectionString);
         builder.UseSetting("Aglaea:DataPath", _dataPath);
         builder.UseSetting("Aglaea:SetupToken", SetupToken);
     }
@@ -57,7 +86,7 @@ public sealed class AglaeaServerFactory(PostgresFixture postgres) : WebApplicati
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        if (Directory.Exists(_dataPath))
+        if (_ownsData && Directory.Exists(_dataPath))
         {
             Directory.Delete(_dataPath, true);
         }

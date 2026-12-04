@@ -1,12 +1,12 @@
 using System.IO.Compression;
 using System.Text;
 
-namespace Aglaea.Kernel.Tests.Plugins;
+namespace Aglaea.Testing;
 
 /// <summary>
 /// 在内存中构造测试用的插件包。
 /// </summary>
-internal sealed class TestPackageBuilder
+public sealed class TestPackageBuilder
 {
     private readonly Dictionary<string, byte[]> _entries = new();
 

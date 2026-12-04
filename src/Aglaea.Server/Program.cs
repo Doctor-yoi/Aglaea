@@ -7,6 +7,7 @@ using Aglaea.Server.Clients;
 using Aglaea.Server.Hosting;
 using Aglaea.Server.Infrastructure;
 using Aglaea.Server.Organization;
+using Aglaea.Server.Plugins;
 using Aglaea.Server.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,6 +57,7 @@ api.MapAccessEndpoints();
 api.MapUserEndpoints();
 api.MapClientEndpoints();
 api.MapOperationLogEndpoints();
+api.MapPluginManagementEndpoints();
 app.MapAglaeaRealtime();
 
 app.MapAglaeaPlugins();
