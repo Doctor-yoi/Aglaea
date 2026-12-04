@@ -81,6 +81,7 @@ public sealed class RealtimeTests(PostgresFixture postgres) : IAsyncLifetime
         var listener = new Listener(connection);
         _disposables.Add(connection);
         await connection.StartAsync(Ct);
+        await listener.Ready.WaitAsync(Timeout, Ct);
         return listener;
     }
 
@@ -196,6 +197,7 @@ public sealed class RealtimeTests(PostgresFixture postgres) : IAsyncLifetime
     {
         private readonly Channel<Received> _channel = Channel.CreateUnbounded<Received>();
         private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Listener(HubConnection connection)
         {
@@ -210,6 +212,7 @@ public sealed class RealtimeTests(PostgresFixture postgres) : IAsyncLifetime
 
                 _channel.Writer.TryWrite(received);
             });
+            connection.On(RealtimeHub.ReadyMethod, () => _ready.TrySetResult());
             connection.Closed += _ =>
             {
                 _closed.TrySetResult();
@@ -220,6 +223,8 @@ public sealed class RealtimeTests(PostgresFixture postgres) : IAsyncLifetime
         public List<Received> Received { get; } = [];
 
         public Task Closed => _closed.Task;
+
+        public Task Ready => _ready.Task;
 
         public async Task<ClientRealtimeEventData> WaitForAsync(string type, Guid clientId)
         {

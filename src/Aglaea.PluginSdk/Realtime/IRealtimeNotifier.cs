@@ -6,7 +6,8 @@ namespace Aglaea.PluginSdk.Realtime;
 /// <remarks>
 /// 事件只推送给在任一指定节点上拥有指定权限的用户，权限按组织树范围求值。Web 端通过
 /// <c>/api/v1/realtime</c> 上的 SignalR 连接接收，客户端方法名为 <c>event</c>，参数为
-/// <c>{ type, data }</c>。推送是尽力而为的：断线期间的事件不会补发，Web 端重连后应重新加载数据。
+/// <c>{ type, data }</c>。连接登记完成后服务器调用 Web 端的 <c>ready</c> 方法，Web 端应在此之后加载数据。
+/// 推送是尽力而为的：断线期间的事件不会补发，Web 端重连并收到 <c>ready</c> 后应重新加载数据。
 /// </remarks>
 public interface IRealtimeNotifier
 {
