@@ -31,8 +31,14 @@ services:
       ConnectionStrings__aglaea-db: Host=postgres;Database=aglaea;Username=aglaea;Password=${POSTGRES_PASSWORD}
       # 留空时，服务器在未初始化时每次启动随机生成初始化令牌并输出到日志。
       Aglaea__SetupToken: ${AGLAEA_SETUP_TOKEN:-}
+      # HTTP：Web 界面、管理 API 与客户端拉取数据。
+      Kestrel__Endpoints__Http__Url: http://+:8080
+      # gRPC：ClassIsland 客户端的命令流。不加密的 gRPC 需要只使用 HTTP/2 的独立端口。
+      Kestrel__Endpoints__Grpc__Url: http://+:8081
+      Kestrel__Endpoints__Grpc__Protocols: Http2
     ports:
       - "${AGLAEA_PORT:-8080}:8080"
+      - "${AGLAEA_GRPC_PORT:-8081}:8081"
     volumes:
       - aglaea-data:/data
 

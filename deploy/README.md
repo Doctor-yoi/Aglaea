@@ -17,6 +17,30 @@ docker compose up -d --build
 
 启动后访问 `http://服务器地址:8080`（端口由 `AGLAEA_PORT` 决定）。
 
+## 连接 ClassIsland 客户端
+
+服务器开放两个端口：
+
+| 端口（默认） | 协议          | 用途                               |
+|---------|-------------|----------------------------------|
+| `8080`  | HTTP/1.1、HTTP/2 | Web 界面、管理 API、客户端拉取集控数据      |
+| `8081`  | HTTP/2（gRPC） | 客户端注册、握手与命令流                    |
+
+ClassIsland 2.x 客户端通过导入集控配置文件加入集控（设置 → 集控 → 加入集控）。配置文件内容如下：
+
+```json
+{
+  "IsManagementEnabled": true,
+  "ManagementServerKind": 1,
+  "ManagementServer": "http://服务器地址:8080",
+  "ManagementServerGrpc": "http://服务器地址:8081",
+  "ClassIdentity": "注册码"
+}
+```
+
+加入对话框中的“班级标识”同样可以填写注册码。注册码在 Web 界面中为节点（如班级）生成，客户端会加入该节点；
+留空或不是有效注册码时，客户端进入根节点并等待管理员审批。
+
 ## 首次初始化
 
 首次启动时需要创建 root 用户。为防止在管理员完成初始化之前被他人抢先，创建 root 用户时需要提供初始化令牌：
@@ -48,5 +72,6 @@ docker compose up -d --build
 
 ## 注意事项
 
-- 服务器只提供 HTTP。对外开放时请在前面部署反向代理（如 Nginx、Caddy）并启用 HTTPS。
+- 服务器只提供 HTTP。对外开放时请在前面部署反向代理（如 Nginx、Caddy）并启用 HTTPS。代理 gRPC 端口时需要使用 HTTP/2 转发（如 Nginx 的 `grpc_pass`），并允许长时间连接。
+- 不使用 Docker 部署时，用 `Kestrel__Endpoints__<名称>__Url` 与 `Kestrel__Endpoints__<名称>__Protocols` 配置同样的两个端口（见 `docker-compose.yml`）。
 - 不使用 Docker 部署时，需要自备 PostgreSQL，并通过 `ConnectionStrings__aglaea-db` 环境变量（或 `appsettings.json` 中的 `ConnectionStrings:aglaea-db`）指定连接字符串。
