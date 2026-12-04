@@ -1,0 +1,8 @@
+id: aglaea.classisland.core
+name: ClassIsland 集控核心
+description: ClassIsland 集控的公共逻辑：配置对象存储、沿组织树的有效配置解析、哈希版本与集控清单组装。
+version: 0.1.0
+apiVersion: 0.1.0
+author: ClassIsland
+entranceAssembly: Aglaea.Plugins.ClassIsland.Core.dll
+host: aglaea

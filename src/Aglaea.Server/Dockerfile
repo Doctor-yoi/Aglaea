@@ -19,6 +19,9 @@ COPY src/Aglaea.Server/Aglaea.Server.csproj src/Aglaea.Server/
 COPY src/Aglaea.Kernel/Aglaea.Kernel.csproj src/Aglaea.Kernel/
 COPY src/Aglaea.PluginSdk/Aglaea.PluginSdk.csproj src/Aglaea.PluginSdk/
 COPY src/Aglaea.ServiceDefaults/Aglaea.ServiceDefaults.csproj src/Aglaea.ServiceDefaults/
+# 内置插件与其引用的 ClassIsland 子模块（需要先执行 git submodule update --init）。
+COPY plugins/ plugins/
+COPY vendors/ vendors/
 RUN --mount=type=cache,id=aglaea-nuget,target=/root/.nuget/packages \
     dotnet restore src/Aglaea.Server/Aglaea.Server.csproj
 COPY src/ src/

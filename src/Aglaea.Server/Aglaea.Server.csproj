@@ -21,4 +21,42 @@
     <InternalsVisibleTo Include="Aglaea.Server.Tests" />
   </ItemGroup>
 
+  <!-- 内置插件：只保证构建顺序，不引用程序集。构建与发布后复制到 plugins/builtin/<插件 ID>。 -->
+  <ItemGroup>
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Core\Aglaea.Plugins.ClassIsland.Core.csproj"
+                         PluginId="aglaea.classisland.core" />
+    <ProjectReference Include="@(AglaeaBuiltinPlugin)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="TargetFramework" />
+  </ItemGroup>
+
+  <Target Name="CopyAglaeaBuiltinPlugins" AfterTargets="Build">
+    <ItemGroup>
+      <_AglaeaBuiltinPluginOutput Include="%(AglaeaBuiltinPlugin.RootDir)%(AglaeaBuiltinPlugin.Directory)bin\$(Configuration)\$(TargetFramework)\*.*"
+                                  PluginId="%(AglaeaBuiltinPlugin.PluginId)" />
+      <!-- 宿主已提供的程序集与仅在设计时使用的程序集不复制。 -->
+      <_AglaeaBuiltinPluginOutput Remove="@(_AglaeaBuiltinPluginOutput)"
+                                  Condition="Exists('$(OutDir)%(Filename)%(Extension)')
+                                    Or $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.CodeAnalysis'))
+                                    Or $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.EntityFrameworkCore'))
+                                    Or $([System.String]::Copy('%(Filename)').StartsWith('System.Composition'))
+                                    Or $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.Build'))
+                                    Or '%(Filename)' == 'Humanizer' Or '%(Filename)' == 'Mono.TextTemplating'
+                                    Or '%(Filename)' == 'System.CodeDom' Or '%(Filename)' == 'Microsoft.VisualStudio.SolutionPersistence'
+                                    Or '%(Filename)' == 'Newtonsoft.Json'
+                                    Or $([System.String]::Copy('%(Filename)%(Extension)').EndsWith('.runtimeconfig.json'))" />
+    </ItemGroup>
+    <RemoveDir Directories="@(AglaeaBuiltinPlugin->'$(OutDir)plugins\builtin\%(PluginId)')" />
+    <Copy SourceFiles="@(_AglaeaBuiltinPluginOutput)"
+          DestinationFolder="$(OutDir)plugins\builtin\%(_AglaeaBuiltinPluginOutput.PluginId)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishAglaeaBuiltinPlugins" AfterTargets="Publish">
+    <ItemGroup>
+      <_AglaeaBuiltinPluginPublish Include="$(OutDir)plugins\builtin\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_AglaeaBuiltinPluginPublish)"
+          DestinationFiles="@(_AglaeaBuiltinPluginPublish->'$(PublishDir)plugins\builtin\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+
 </Project>

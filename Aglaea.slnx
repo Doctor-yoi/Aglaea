@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/plugins/">
+    <Project Path="plugins/Aglaea.Plugins.ClassIsland.Core/Aglaea.Plugins.ClassIsland.Core.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Aglaea.AppHost/Aglaea.AppHost.csproj" />
     <Project Path="src/Aglaea.Kernel/Aglaea.Kernel.csproj" />
@@ -8,6 +11,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Aglaea.Kernel.Tests/Aglaea.Kernel.Tests.csproj" />
+    <Project Path="tests/Aglaea.Plugins.ClassIsland.Tests/Aglaea.Plugins.ClassIsland.Tests.csproj" />
     <Project Path="tests/Aglaea.Server.Tests/Aglaea.Server.Tests.csproj" />
     <Project Path="tests/Aglaea.Testing/Aglaea.Testing.csproj" />
     <Project Path="tests/Aglaea.TestPlugins.Dependent/Aglaea.TestPlugins.Dependent.csproj" />

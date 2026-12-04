@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>ClassIsland 集控的公共逻辑：配置对象存储、有效配置解析、哈希版本与清单组装。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- SDK 及其依赖由宿主提供，不复制到插件目录。 -->
+    <ProjectReference Include="..\..\src\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\vendors\ClassIsland\ClassIsland.Shared\ClassIsland.Shared.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aglaea.Plugins.ClassIsland.Tests" />
+  </ItemGroup>
+
+</Project>
