@@ -189,6 +189,7 @@ public sealed class ClientService(AglaeaDbContext db, ClientSessionTracker sessi
             return client;
         }
 
+        var previousOrgNodeId = client.OrgNodeId;
         client.OrgNodeId = orgNodeId;
         try
         {
@@ -200,7 +201,10 @@ public sealed class ClientService(AglaeaDbContext db, ClientSessionTracker sessi
         }
 
         sessions.SetOrgNode(client.Cuid, orgNodeId);
-        events.Publish(ClientRegistry.ToEvent(ClientEventKind.Moved, client));
+        events.Publish(ClientRegistry.ToEvent(ClientEventKind.Moved, client) with
+        {
+            PreviousOrgNodeId = previousOrgNodeId,
+        });
         return client;
     }
 
@@ -234,6 +238,7 @@ public sealed class ClientService(AglaeaDbContext db, ClientSessionTracker sessi
 
         var source = await FindAsync(sourceId, cancellationToken);
         var target = await FindAsync(targetId, cancellationToken);
+        var previousOrgNodeId = target.OrgNodeId;
         target.OrgNodeId = source.OrgNodeId;
         target.DisplayName = source.DisplayName ?? target.DisplayName;
         target.Note = source.Note ?? target.Note;
@@ -251,7 +256,10 @@ public sealed class ClientService(AglaeaDbContext db, ClientSessionTracker sessi
             CloseSession(target);
         }
 
-        events.Publish(ClientRegistry.ToEvent(ClientEventKind.Merged, source, mergedIntoClientId: target.Id));
+        events.Publish(ClientRegistry.ToEvent(ClientEventKind.Merged, source, mergedIntoClientId: target.Id) with
+        {
+            PreviousOrgNodeId = previousOrgNodeId == source.OrgNodeId ? null : previousOrgNodeId,
+        });
         events.Publish(ClientRegistry.ToEvent(ClientEventKind.Updated, target));
         return target;
     }

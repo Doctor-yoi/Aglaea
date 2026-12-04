@@ -3,6 +3,7 @@ using Aglaea.Kernel.Data;
 using Aglaea.Kernel.Identity;
 using Aglaea.Server.Auth;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -30,6 +31,20 @@ public static class AuthHostingExtensions
             {
                 options.BearerTokenExpiration = TimeSpan.FromMinutes(30);
                 options.RefreshTokenExpiration = TimeSpan.FromDays(14);
+                options.Events = new BearerTokenEvents
+                {
+                    // 浏览器建立 WebSocket 连接时不能设置请求头，实时连接允许通过查询参数传递访问令牌。
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Path.StartsWithSegments(RealtimeHostingExtensions.HubPath)
+                            && context.Request.Query["access_token"] is [{ Length: > 0 } token])
+                        {
+                            context.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
             });
         services.AddAuthorization();
 

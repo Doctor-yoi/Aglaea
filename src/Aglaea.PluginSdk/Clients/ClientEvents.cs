@@ -56,13 +56,18 @@ public enum ClientEventKind
 /// <param name="OrgNodeId">客户端（事件发生后）所属的节点 ID。</param>
 /// <param name="SessionId">与事件相关的会话 ID。</param>
 /// <param name="MergedIntoClientId">合并的目标客户端 ID。</param>
+/// <param name="PreviousOrgNodeId">
+/// 客户端事件发生前所属的节点 ID。只在 <see cref="ClientEventKind.Moved"/> 与 <see cref="ClientEventKind.Merged"/>
+/// （目标客户端被移动）时提供，便于通知原节点的查看者。
+/// </param>
 public record ClientEvent(
     ClientEventKind Kind,
     Guid ClientId,
     Guid Cuid,
     Guid OrgNodeId,
     Guid? SessionId = null,
-    Guid? MergedIntoClientId = null);
+    Guid? MergedIntoClientId = null,
+    Guid? PreviousOrgNodeId = null);
 
 /// <summary>
 /// 客户端事件监听器。以单例注册到服务容器即可收到所有客户端事件。

@@ -156,7 +156,8 @@ public sealed class ClientServiceTests(PostgresFixture postgres) : IAsyncLifetim
         Assert.Equal(_class2.Id, (await _ctx.NewClientService().GetAsync(client.Id, Ct)).OrgNodeId);
         Assert.Equal(_class2.Id, _ctx.Sessions.GetByCuid(client.Cuid)!.OrgNodeId);
         var moved = Assert.Single(_ctx.Events.Events);
-        Assert.Equal(new ClientEvent(ClientEventKind.Moved, client.Id, client.Cuid, _class2.Id), moved);
+        Assert.Equal(new ClientEvent(ClientEventKind.Moved, client.Id, client.Cuid, _class2.Id,
+            PreviousOrgNodeId: _class1.Id), moved);
 
         var error = await Assert.ThrowsAsync<DomainException>(() =>
             _ctx.NewClientService().MoveAsync(client.Id, Guid.NewGuid(), Ct));
@@ -215,7 +216,9 @@ public sealed class ClientServiceTests(PostgresFixture postgres) : IAsyncLifetim
         Assert.False(await _ctx.NewDb().Clients.AnyAsync(c => c.Id == old.Id, Ct));
         Assert.False(_ctx.Sessions.IsOnline(old.Cuid));
         Assert.Equal([ClientEventKind.Offline, ClientEventKind.Merged, ClientEventKind.Updated], _ctx.Events.Kinds());
-        Assert.Equal(reinstalled.Id, _ctx.Events.Events.Single(e => e.Kind == ClientEventKind.Merged).MergedIntoClientId);
+        var mergedEvent = _ctx.Events.Events.Single(e => e.Kind == ClientEventKind.Merged);
+        Assert.Equal(reinstalled.Id, mergedEvent.MergedIntoClientId);
+        Assert.Equal(_otherGrade.Id, mergedEvent.PreviousOrgNodeId);
         Assert.Empty(await _ctx.NewClientService().GetSuspectedDuplicatesAsync(reinstalled.Id, Ct));
 
         var self = await Assert.ThrowsAsync<DomainException>(() =>

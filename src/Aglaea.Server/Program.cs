@@ -18,6 +18,7 @@ builder.AddAglaeaDatabase();
 builder.Services.AddAglaeaKernel();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.AddAglaeaAuth();
+builder.AddAglaeaRealtime();
 builder.AddAglaeaPlugins();
 
 var app = builder.Build();
@@ -51,6 +52,7 @@ api.MapOrgEndpoints();
 api.MapAccessEndpoints();
 api.MapUserEndpoints();
 api.MapClientEndpoints();
+app.MapAglaeaRealtime();
 
 app.MapAglaeaPlugins();
 
