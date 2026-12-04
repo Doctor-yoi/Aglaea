@@ -47,4 +47,31 @@ public static class ClientCapabilities
     /// 客户端插件提供的能力。
     /// </summary>
     public static string Plugin(string pluginId, string version) => $"plugin:{pluginId}@{version}";
+
+    /// <summary>
+    /// 判断能力集合是否满足所需能力。
+    /// </summary>
+    /// <remarks>
+    /// 所需能力为不带版本的 <c>plugin:{插件 ID}</c> 时，客户端具有该插件的任意版本（<c>plugin:{插件 ID}@{版本}</c>）即满足；
+    /// 其余能力按序数精确匹配。
+    /// </remarks>
+    public static bool Satisfies(IEnumerable<string> capabilities, string required)
+    {
+        if (required.StartsWith(PluginPrefix, StringComparison.Ordinal) && !required.Contains('@'))
+        {
+            var prefix = required + "@";
+            return capabilities.Any(c => c == required || c.StartsWith(prefix, StringComparison.Ordinal));
+        }
+
+        return capabilities.Contains(required, StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// 返回能力集合缺少的所需能力。
+    /// </summary>
+    public static IReadOnlyList<string> Missing(IReadOnlyCollection<string> capabilities,
+        IEnumerable<string> required) =>
+        required.Where(r => !Satisfies(capabilities, r)).ToList();
+
+    private const string PluginPrefix = "plugin:";
 }

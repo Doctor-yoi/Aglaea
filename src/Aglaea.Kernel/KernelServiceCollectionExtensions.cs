@@ -39,6 +39,7 @@ public static class KernelServiceCollectionExtensions
         services.AddScoped<ClientRegistry>();
         services.AddScoped<IClientRegistry>(sp => sp.GetRequiredService<ClientRegistry>());
         services.AddScoped<ClientService>();
+        services.AddScoped<IClientDirectory, ClientDirectory>();
         services.AddHostedService<ClientSessionSweeper>();
 
         services.AddScoped<OperationLogService>();

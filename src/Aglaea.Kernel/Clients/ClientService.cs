@@ -1,4 +1,5 @@
 using Aglaea.Kernel.Data;
+using Aglaea.Kernel.Organization;
 using Aglaea.PluginSdk;
 using Aglaea.PluginSdk.Clients;
 using Microsoft.EntityFrameworkCore;
@@ -333,26 +334,13 @@ public sealed class ClientService(AglaeaDbContext db, ClientSessionTracker sessi
     private async Task<List<Guid>> ResolveNodeIdsAsync(IReadOnlyCollection<string>? permittedPaths, Guid? orgNodeId,
         bool includeDescendants, CancellationToken cancellationToken)
     {
-        // 组织树节点数量有限，在内存中按路径筛选。
-        var nodes = await db.OrgNodes.AsNoTracking()
-            .Select(n => new { n.Id, n.Path })
-            .ToListAsync(cancellationToken);
-        var scope = nodes.AsEnumerable();
-        if (permittedPaths != null)
+        if (orgNodeId is { } id && !await db.OrgNodes.AnyAsync(n => n.Id == id, cancellationToken))
         {
-            scope = scope.Where(n => permittedPaths.Any(p => n.Path.StartsWith(p, StringComparison.Ordinal)));
+            throw new DomainException(DomainErrorKind.NotFound, "org_node_not_found", "节点不存在。");
         }
 
-        if (orgNodeId != null)
-        {
-            var node = nodes.FirstOrDefault(n => n.Id == orgNodeId)
-                       ?? throw new DomainException(DomainErrorKind.NotFound, "org_node_not_found", "节点不存在。");
-            scope = includeDescendants
-                ? scope.Where(n => n.Path.StartsWith(node.Path, StringComparison.Ordinal))
-                : scope.Where(n => n.Id == node.Id);
-        }
-
-        return scope.Select(n => n.Id).ToList();
+        return await OrgSubtree.ResolveAsync(db, permittedPaths, orgNodeId is { } nodeId ? [nodeId] : null,
+            includeDescendants, cancellationToken);
     }
 
     private void CloseSession(Client client)
