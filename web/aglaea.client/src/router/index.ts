@@ -30,6 +30,12 @@ const router = createRouter({
           },
         },
         {
+          path: 'plugins',
+          name: 'plugins',
+          component: () => import('@/views/plugins/PluginListView.vue'),
+          meta: { title: '插件', requiresAuth: true, permission: 'plugins.manage', global: true },
+        },
+        {
           path: 'profile',
           name: 'profile',
           component: () => import('@/views/profile/ProfileView.vue'),
