@@ -83,3 +83,74 @@ internal sealed class FakePluginStore<TPlugin> : IPluginStore<TPlugin> where TPl
         Task.FromResult<IReadOnlyList<string>>(_values.Keys.Where(k => prefix == null || k.StartsWith(prefix))
             .Order(StringComparer.Ordinal).ToList());
 }
+
+/// <summary>
+/// 内存中的客户端目录。
+/// </summary>
+internal sealed class FakeClientDirectory(FakeOrgDirectory org) : Aglaea.PluginSdk.Clients.IClientDirectory
+{
+    public List<Aglaea.PluginSdk.Clients.ClientSnapshot> Clients { get; } = [];
+
+    public Aglaea.PluginSdk.Clients.ClientSnapshot Add(Guid orgNodeId, bool online, string bindingId = "test")
+    {
+        var client = new Aglaea.PluginSdk.Clients.ClientSnapshot(Guid.NewGuid(), Guid.NewGuid(), bindingId, orgNodeId,
+            null, null, Aglaea.PluginSdk.Clients.ClientApprovalState.Approved, online, online ? Guid.NewGuid() : null,
+            [], null, null);
+        Clients.Add(client);
+        return client;
+    }
+
+    public Task<Aglaea.PluginSdk.Clients.ClientSnapshot?> GetAsync(Guid clientId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(Clients.FirstOrDefault(c => c.ClientId == clientId));
+
+    public Task<Aglaea.PluginSdk.Clients.ClientSnapshot?> GetByCuidAsync(Guid cuid,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(Clients.FirstOrDefault(c => c.Cuid == cuid));
+
+    public async Task<IReadOnlyList<Aglaea.PluginSdk.Clients.ClientSnapshot>> ListAsync(
+        Aglaea.PluginSdk.Clients.ClientSelector selector, CancellationToken cancellationToken = default)
+    {
+        var nodes = new HashSet<Guid>();
+        foreach (var id in selector.OrgNodeIds)
+        {
+            nodes.UnionWith(await org.GetSubtreeIdsAsync(id, cancellationToken));
+        }
+
+        return Clients.Where(c => nodes.Contains(c.OrgNodeId))
+            .Where(c => selector.Online == null || c.IsOnline == selector.Online).ToList();
+    }
+
+    public Task<Aglaea.PluginSdk.Clients.ClientTargets> ResolveTargetsAsync(IReadOnlyCollection<Guid> orgNodeIds,
+        IReadOnlyCollection<string> requiredCapabilities, bool onlineOnly = true,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>
+/// 记录发送的指令。
+/// </summary>
+internal sealed class RecordingCommandChannel : Aglaea.Plugins.ClassIsland.Core.Commands.IClassIslandCommandChannel
+{
+    public string BindingId => "test";
+
+    public ConcurrentQueue<(Guid Cuid, global::ClassIsland.Shared.Protobuf.Enum.CommandTypes Type)> Sent { get; } = new();
+
+    public ValueTask<bool> SendAsync(Guid cuid, global::ClassIsland.Shared.Protobuf.Enum.CommandTypes type,
+        Google.Protobuf.IMessage? payload, CancellationToken cancellationToken = default)
+    {
+        Sent.Enqueue((cuid, type));
+        return ValueTask.FromResult(true);
+    }
+
+    public List<Guid> Drain()
+    {
+        var result = new List<Guid>();
+        while (Sent.TryDequeue(out var item))
+        {
+            result.Add(item.Cuid);
+        }
+
+        return result;
+    }
+}

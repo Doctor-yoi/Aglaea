@@ -1,10 +1,14 @@
 using Aglaea.Plugins.ClassIsland.Core;
+using Aglaea.Plugins.ClassIsland.Core.Commands;
 using Aglaea.Plugins.ClassIsland.Core.Configs;
 using Aglaea.Plugins.ClassIsland.Core.Data;
 using Aglaea.Plugins.ClassIsland.Core.Manifests;
+using Aglaea.PluginSdk.Clients;
 using Aglaea.PluginSdk.Data;
+using Aglaea.PluginSdk.Organization;
 using Aglaea.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Aglaea.Plugins.ClassIsland.Tests;
 
@@ -23,6 +27,33 @@ internal sealed class CoreTestContext : IAsyncDisposable
     public FakePluginStore<ClassIslandCorePlugin> Store { get; } = new();
 
     public TestTimeProvider Time { get; } = new();
+
+    public FakeClientDirectory Clients => field ??= new FakeClientDirectory(Org);
+
+    public RecordingCommandChannel Channel { get; } = new();
+
+    /// <summary>
+    /// 包含核心插件服务的服务容器（使用假的组织树、客户端目录与指令通道）。
+    /// </summary>
+    public IServiceProvider Services => field ??= BuildServices();
+
+    private IServiceProvider BuildServices()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<TimeProvider>(Time);
+        services.AddSingleton<IOrgDirectory>(Org);
+        services.AddSingleton<IClientDirectory>(Clients);
+        services.AddSingleton<IPluginStore<ClassIslandCorePlugin>>(Store);
+        services.AddSingleton<IClassIslandCommandChannel>(Channel);
+        services.AddScoped(_ => new ClassIslandCoreDbContext(_options));
+        services.AddScoped<EffectiveConfigService>();
+        services.AddScoped<ManifestService>();
+        services.AddScoped<ConfigObjectService>();
+        services.AddScoped<ClassIslandCommandSender>();
+        services.AddSingleton<ManifestRefreshQueue>();
+        return services.BuildServiceProvider();
+    }
 
     public static async Task<CoreTestContext> CreateAsync(PostgresFixture postgres)
     {

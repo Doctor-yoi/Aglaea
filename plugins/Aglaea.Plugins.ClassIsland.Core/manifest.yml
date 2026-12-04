@@ -6,3 +6,13 @@ apiVersion: 0.1.0
 author: ClassIsland
 entranceAssembly: Aglaea.Plugins.ClassIsland.Core.dll
 host: aglaea
+permissions:
+  - id: classisland.config.read
+    name: 查看集控配置
+    description: 查看节点或客户端分配的集控配置与有效配置。
+  - id: classisland.config.write
+    name: 分配集控配置
+    description: 在节点或客户端上分配集控配置；在根节点上拥有时可以创建、编辑和删除配置对象。
+  - id: classisland.settings.manage
+    name: 管理集控设置
+    description: 修改组织名称等集控设置（全局）。
