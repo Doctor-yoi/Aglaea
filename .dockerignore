@@ -1,0 +1,17 @@
+# 构建镜像时不需要的文件
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/*.user
+.git/
+.idea/
+.vs/
+.vscode/
+tests/
+vendors/
+doc/
+deploy/
+aspire-output/
+src/Aglaea.Server/data/
+src/Aglaea.Server/wwwroot/

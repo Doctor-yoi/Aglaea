@@ -1,0 +1,41 @@
+# Aglaea 一键部署：PostgreSQL + Aglaea 服务器（含 Web 界面）。
+# 使用方法见 deploy/README.md。
+name: aglaea
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aglaea
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 deploy/.env 中设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: aglaea
+    volumes:
+      - aglaea-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aglaea -d aglaea"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  aglaea:
+    image: ${AGLAEA_IMAGE:-aglaea:local}
+    build:
+      context: ..
+      dockerfile: src/Aglaea.Server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__aglaea-db: Host=postgres;Database=aglaea;Username=aglaea;Password=${POSTGRES_PASSWORD}
+      # 留空时，服务器在未初始化时每次启动随机生成初始化令牌并输出到日志。
+      Aglaea__SetupToken: ${AGLAEA_SETUP_TOKEN:-}
+    ports:
+      - "${AGLAEA_PORT:-8080}:8080"
+    volumes:
+      - aglaea-data:/data
+
+volumes:
+  aglaea-postgres:
+  aglaea-data:
