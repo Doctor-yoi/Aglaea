@@ -1,0 +1,2 @@
+# 根目录 .gitignore 中忽略 NuGet 包目录的规则（**/[Pp]ackages/*）不适用于前端工作区包。
+!/packages/*
