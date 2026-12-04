@@ -42,6 +42,18 @@ const router = createRouter({
           meta: { title: '客户端', requiresAuth: true, permission: 'clients.read' },
         },
         {
+          path: 'users',
+          name: 'users',
+          component: () => import('@/views/users/UserListView.vue'),
+          meta: { title: '用户', requiresAuth: true, permission: ['users.manage', 'roles.assign'] },
+        },
+        {
+          path: 'roles',
+          name: 'roles',
+          component: () => import('@/views/roles/RoleListView.vue'),
+          meta: { title: '角色', requiresAuth: true, permission: ['roles.manage', 'roles.assign'] },
+        },
+        {
           path: 'plugins',
           name: 'plugins',
           component: () => import('@/views/plugins/PluginListView.vue'),

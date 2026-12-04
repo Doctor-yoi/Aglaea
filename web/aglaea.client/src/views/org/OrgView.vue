@@ -10,6 +10,7 @@ import OrgTree from '@/components/OrgTree.vue'
 import { Permissions, useAccess } from '@/composables/useAccess'
 import { getOrgKindLabel, useOrgStore } from '@/stores/org'
 import { getErrorMessage } from '@/utils/errors'
+import RoleAssignmentsPanel from '@/views/users/RoleAssignmentsPanel.vue'
 import EnrollmentCodesPanel from './EnrollmentCodesPanel.vue'
 import OrgNodeFormModal from './OrgNodeFormModal.vue'
 
@@ -167,6 +168,7 @@ const tabs = computed(() => {
   return [
     { key: 'clients', label: '客户端', visible: can(Permissions.ClientsRead, node.id) },
     { key: 'enrollment', label: '注册码', visible: can(Permissions.EnrollmentManage, node.id) },
+    { key: 'roles', label: '授权', visible: can(Permissions.RolesAssign, node.id) },
   ].filter((t) => t.visible)
 })
 
@@ -224,6 +226,7 @@ const activeTab = computed({
               </div>
             </template>
             <EnrollmentCodesPanel v-else-if="tab.key === 'enrollment'" :node-id="selected.id" />
+            <RoleAssignmentsPanel v-else-if="tab.key === 'roles'" :org-node-id="selected.id" class="max-w-xl" />
           </div>
         </n-tab-pane>
       </n-tabs>
