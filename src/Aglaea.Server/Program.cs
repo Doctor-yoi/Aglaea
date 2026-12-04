@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using Aglaea.Kernel;
 using Aglaea.Server.Access;
 using Aglaea.Server.Auth;
+using Aglaea.Server.Clients;
 using Aglaea.Server.Hosting;
 using Aglaea.Server.Infrastructure;
 using Aglaea.Server.Organization;
@@ -10,6 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
+// 枚举在 API 中以名称表示，便于前端与插件使用。
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.AddAglaeaDatabase();
 builder.Services.AddAglaeaKernel();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
@@ -46,6 +50,7 @@ api.MapAuthEndpoints();
 api.MapOrgEndpoints();
 api.MapAccessEndpoints();
 api.MapUserEndpoints();
+api.MapClientEndpoints();
 
 app.MapAglaeaPlugins();
 
