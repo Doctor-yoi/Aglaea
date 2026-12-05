@@ -224,6 +224,12 @@ public sealed class PluginApiTests(PostgresFixture postgres) : IAsyncLifetime
         await AssertProblemAsync(await _root.PostAsync("/api/v1/plugins", PackageContent(clientPlugin), Ct),
             HttpStatusCode.BadRequest, "plugin_package_invalid");
 
+        // 表单中缺少 package 字段。
+        using var wrongField = new MultipartFormDataContent();
+        wrongField.Add(new StreamContent(SamplePackage()), "file", "sample.cipx");
+        await AssertProblemAsync(await _root.PostAsync("/api/v1/plugins", wrongField, Ct),
+            HttpStatusCode.BadRequest, "bad_request");
+
         await AssertProblemAsync(await _root.PostAsync("/api/v1/plugins/aglaea.unknown/disable", null, Ct),
             HttpStatusCode.NotFound, "plugin_not_found");
         await AssertProblemAsync(await _root.DeleteAsync("/api/v1/plugins/aglaea.unknown", Ct),

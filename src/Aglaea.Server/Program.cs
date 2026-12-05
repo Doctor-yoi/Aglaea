@@ -19,6 +19,9 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.AddAglaeaDatabase();
 builder.Services.AddAglaeaKernel();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+// 请求绑定失败（缺少参数、表单字段等）时抛出异常，由 DomainExceptionHandler 统一返回 ProblemDetails。
+// 默认只在开发环境抛出，生产环境返回空的 400，而开发环境又会被当作未处理异常返回 500。
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
 builder.AddAglaeaAuth();
 builder.AddAglaeaRealtime();
 builder.AddAglaeaOperationLog();

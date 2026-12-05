@@ -59,12 +59,12 @@ public sealed class HandshakeService(
         if (!Guid.TryParse(request.ClientUid, out var cuid) ||
             await clients.GetByCuidAsync(cuid, context.CancellationToken) is not { } client)
         {
-            return Rejected("客户端尚未注册，请重新加入集控。");
+            return Rejected(request.ClientUid, "客户端尚未注册，请重新加入集控。");
         }
 
         if (client.ApprovalState != ClientApprovalState.Approved)
         {
-            return Rejected(client.ApprovalState == ClientApprovalState.Pending
+            return Rejected(request.ClientUid, client.ApprovalState == ClientApprovalState.Pending
                 ? "客户端正在等待管理员审批。"
                 : "客户端已被管理员拒绝。");
         }
@@ -77,7 +77,7 @@ public sealed class HandshakeService(
         var keys = await serverKey.GetAsync(context.CancellationToken);
         if (request.RequestedServerKeyId != keys.KeyId)
         {
-            return Rejected("服务器密钥已更换，请退出后重新加入集控。");
+            return Rejected(request.ClientUid, "服务器密钥已更换，请退出后重新加入集控。");
         }
 
         string decrypted;
@@ -88,7 +88,7 @@ public sealed class HandshakeService(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "无法解密客户端 {Cuid} 的挑战令牌。", cuid);
-            return Rejected("无法解密挑战令牌。");
+            return Rejected(request.ClientUid, "无法解密挑战令牌。");
         }
 
         pending.Add(cuid);
@@ -134,6 +134,11 @@ public sealed class HandshakeService(
         };
     }
 
-    private static HandshakeScBeginHandShakeRsp Rejected(string message) =>
-        new() { Retcode = Retcode.HandshakeClientRejected, Message = message };
+    private HandshakeScBeginHandShakeRsp Rejected(string clientUid, string message)
+    {
+        // 被拒绝的客户端会每 30 秒重试一次，记录原因以便排查“客户端始终离线”。
+        logger.LogInformation("拒绝客户端 {Cuid} 的握手：{Reason}", clientUid.Length > 64 ? clientUid[..64] : clientUid,
+            message);
+        return new HandshakeScBeginHandShakeRsp { Retcode = Retcode.HandshakeClientRejected, Message = message };
+    }
 }

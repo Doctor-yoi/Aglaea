@@ -317,6 +317,17 @@ function visible(rows: Row[]) {
         </ul>
       </n-alert>
 
+      <n-alert
+        v-if="client.approvalState === 'Approved' && !client.isOnline"
+        type="default"
+        :bordered="false"
+        class="mb-6"
+        title="客户端离线"
+      >
+        如果客户端正在运行却一直显示离线：请确认客户端能访问服务器的 gRPC 端口（Docker 部署默认为 8081），
+        并且这条连接没有经过系统代理。客户端日志中搜索“命令流”可以看到连接错误；服务器日志会记录每次上线、离线以及握手被拒绝的原因。
+      </n-alert>
+
       <div v-if="pluginActions.length" class="mb-8 flex flex-wrap gap-2">
         <CapabilityGate v-for="action in pluginActions" :key="action.id" v-slot="{ disabled }" :available="detail?.capabilities" :requires="action.requires">
           <n-button
