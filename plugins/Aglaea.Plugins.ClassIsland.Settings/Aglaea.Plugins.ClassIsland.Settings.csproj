@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>ClassIsland 默认设置：客户端首次启动时应用的应用设置。</Description>
+    <AglaeaPluginWeb>$(MSBuildThisFileDirectory)..\..\web\plugins\classisland-settings</AglaeaPluginWeb>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\src\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

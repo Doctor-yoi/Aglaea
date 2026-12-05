@@ -67,7 +67,7 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
         foreach (var id in new[]
                  {
                      "aglaea.classisland.core", "aglaea.classisland.v2", "aglaea.classisland.policies",
-                     "aglaea.classisland.notifications", "aglaea.classisland.profiles",
+                     "aglaea.classisland.notifications", "aglaea.classisland.profiles", "aglaea.classisland.settings",
                  })
         {
             var plugin = items.SingleOrDefault(i => i["id"]!.GetValue<string>() == id);

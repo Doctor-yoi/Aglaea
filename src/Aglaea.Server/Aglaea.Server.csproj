@@ -35,6 +35,8 @@
                          PluginId="aglaea.classisland.notifications" />
     <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Profiles\Aglaea.Plugins.ClassIsland.Profiles.csproj"
                          PluginId="aglaea.classisland.profiles" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Settings\Aglaea.Plugins.ClassIsland.Settings.csproj"
+                         PluginId="aglaea.classisland.settings" />
     <ProjectReference Include="@(AglaeaBuiltinPlugin)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>
