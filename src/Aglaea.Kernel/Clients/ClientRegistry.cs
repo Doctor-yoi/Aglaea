@@ -3,6 +3,7 @@ using Aglaea.Kernel.Organization;
 using Aglaea.PluginSdk;
 using Aglaea.PluginSdk.Clients;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Aglaea.Kernel.Clients;
@@ -10,13 +11,14 @@ namespace Aglaea.Kernel.Clients;
 /// <summary>
 /// 客户端登记表，供客户端绑定调用。
 /// </summary>
-public sealed class ClientRegistry(
+public sealed partial class ClientRegistry(
     AglaeaDbContext db,
     EnrollmentCodeService enrollmentCodes,
     ClientSessionTracker sessions,
     IClientEventPublisher events,
     IOptions<ClientRegistryOptions> options,
-    TimeProvider time) : IClientRegistry
+    TimeProvider time,
+    ILogger<ClientRegistry> logger) : IClientRegistry
 {
     private const int MaxIpLength = 64;
     private const int MaxVersionLength = 64;
@@ -162,8 +164,11 @@ public sealed class ClientRegistry(
         var session = sessions.Open(client.Id, cuid, client.OrgNodeId, bindingId, client.LastIp, out var replaced);
         if (replaced != null)
         {
+            LogSessionReplaced(cuid, replaced.SessionId);
             events.Publish(ToEvent(ClientEventKind.Offline, client, replaced.SessionId));
         }
+
+        LogSessionOpened(cuid, bindingId, client.LastIp, session.SessionId);
 
         events.Publish(ToEvent(ClientEventKind.Online, client, session.SessionId));
         return new ClientSessionHandle(session.SessionId, client.Id, cuid);
@@ -177,6 +182,7 @@ public sealed class ClientRegistry(
     {
         if (sessions.Close(sessionId) is { } session)
         {
+            LogSessionClosed(session.Cuid, session.SessionId);
             await OnSessionsClosedAsync([session], cancellationToken);
         }
     }
@@ -216,6 +222,11 @@ public sealed class ClientRegistry(
     public async Task<int> CloseExpiredSessionsAsync(CancellationToken cancellationToken = default)
     {
         var expired = sessions.CloseExpired();
+        foreach (var session in expired)
+        {
+            LogSessionExpired(session.Cuid, session.SessionId, session.LastHeartbeat);
+        }
+
         if (expired.Count > 0)
         {
             await OnSessionsClosedAsync(expired, cancellationToken);
@@ -314,4 +325,16 @@ public sealed class ClientRegistry(
 
         return value.Length <= maxLength ? value : value[..maxLength];
     }
+
+    [LoggerMessage(LogLevel.Information, "客户端 {Cuid} 已上线（绑定 {BindingId}，IP {RemoteIp}，会话 {SessionId}）。")]
+    private partial void LogSessionOpened(Guid cuid, string bindingId, string? remoteIp, Guid sessionId);
+
+    [LoggerMessage(LogLevel.Information, "客户端 {Cuid} 已离线：连接已断开（会话 {SessionId}）。")]
+    private partial void LogSessionClosed(Guid cuid, Guid sessionId);
+
+    [LoggerMessage(LogLevel.Warning, "客户端 {Cuid} 已离线：超过心跳超时时间没有收到心跳，最近一次心跳 {LastHeartbeat:u}（会话 {SessionId}）。")]
+    private partial void LogSessionExpired(Guid cuid, Guid sessionId, DateTimeOffset lastHeartbeat);
+
+    [LoggerMessage(LogLevel.Information, "客户端 {Cuid} 建立了新会话，旧会话 {SessionId} 已关闭。")]
+    private partial void LogSessionReplaced(Guid cuid, Guid sessionId);
 }

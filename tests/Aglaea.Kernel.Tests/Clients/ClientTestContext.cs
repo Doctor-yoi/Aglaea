@@ -60,7 +60,8 @@ internal sealed class ClientTestContext : IAsyncDisposable
     public ClientRegistry NewRegistry()
     {
         var db = NewDb();
-        return new ClientRegistry(db, new EnrollmentCodeService(db, Time), Sessions, Events, Options, Time);
+        return new ClientRegistry(db, new EnrollmentCodeService(db, Time), Sessions, Events, Options, Time,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ClientRegistry>.Instance);
     }
 
     public ClientService NewClientService() => new(NewDb(), Sessions, Events);
