@@ -70,7 +70,7 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
                  {
                      "aglaea.classisland.core", "aglaea.classisland.v2", "aglaea.classisland.policies",
                      "aglaea.classisland.notifications", "aglaea.classisland.profiles", "aglaea.classisland.settings",
-                     "aglaea.classisland.audit",
+                     "aglaea.classisland.audit", "aglaea.classisland.diagnostics",
                  })
         {
             var plugin = items.SingleOrDefault(i => i["id"]!.GetValue<string>() == id);
@@ -344,6 +344,60 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
         Assert.All(filtered!["items"]!.AsArray(), i => Assert.Equal("PluginInstalled", i!["event"]!.GetValue<string>()));
         Assert.Equal(HttpStatusCode.BadRequest,
             (await _root.GetAsync("/api/v1/classisland/audit?event=Nope", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Diagnostics_PullsSnapshotsFromClient()
+    {
+        var client = new V2Client(_channel, Guid.NewGuid(), await CreateEnrollmentCodeAsync(_class1.Id));
+        await client.ConnectAsync((await client.RegisterAsync()).ServerPublicKey);
+        using var call = client.ListenCommand();
+        Assert.Equal(CommandTypes.DataUpdated, (await NextAsync(call)).Type);
+        var clientId = (await GetClientAsync(client.Cuid))!.ClientId;
+
+        var pull = _root.PostAsJsonAsync($"/api/v1/classisland/diagnostics/clients/{clientId}/snapshots",
+            new { types = new[] { "AppSettings", "PluginList" } }, Json, Ct);
+        var upload = new ConfigUpload.ConfigUploadClient(_channel);
+        for (var i = 0; i < 2; i++)
+        {
+            ClientCommandDeliverScRsp command;
+            do
+            {
+                command = await NextAsync(call);
+            } while (command.Type != CommandTypes.GetClientConfig);
+
+            var request = GetClientConfig.Parser.ParseFrom(command.Payload);
+            var payload = request.ConfigType == ConfigTypes.AppSettings ? """{"Theme":1}""" : """["demo.plugin"]""";
+            var rsp = await upload.UploadConfigAsync(new ConfigUploadScReq
+            {
+                RequestGuidId = request.RequestGuid,
+                Payload = payload,
+            }, client.Metadata(), cancellationToken: Ct);
+            Assert.Equal(Retcode.Success, rsp.Retcode);
+        }
+
+        var response = await pull;
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var results = (await response.Content.ReadFromJsonAsync<JsonArray>(Json, Ct))!
+            .ToDictionary(r => r!["type"]!.GetValue<string>(), r => r!);
+        Assert.Equal("Saved", results["AppSettings"]!["status"]!.GetValue<string>());
+        Assert.Equal("Saved", results["PluginList"]!["status"]!.GetValue<string>());
+
+        var list = await _root.GetFromJsonAsync<JsonArray>(
+            $"/api/v1/classisland/diagnostics/clients/{clientId}/snapshots?type=AppSettings", Json, Ct);
+        var id = Assert.Single(list!)!["id"]!.GetValue<Guid>();
+        var detail = await _root.GetFromJsonAsync<JsonObject>($"/api/v1/classisland/diagnostics/snapshots/{id}", Json, Ct);
+        Assert.Equal("""{"Theme":1}""", detail!["content"]!.GetValue<string>());
+
+        // 不支持的类型直接报错。
+        Assert.Equal(HttpStatusCode.BadRequest, (await _root.PostAsJsonAsync(
+            $"/api/v1/classisland/diagnostics/clients/{clientId}/snapshots",
+            new { types = new[] { "UnspecifiedConfig" } }, Json, Ct)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await _root.DeleteAsync($"/api/v1/classisland/diagnostics/snapshots/{id}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _root.GetAsync($"/api/v1/classisland/diagnostics/snapshots/{id}", Ct)).StatusCode);
     }
 
     [Fact]

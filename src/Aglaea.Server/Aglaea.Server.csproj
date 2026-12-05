@@ -39,6 +39,8 @@
                          PluginId="aglaea.classisland.settings" />
     <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Audit\Aglaea.Plugins.ClassIsland.Audit.csproj"
                          PluginId="aglaea.classisland.audit" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Diagnostics\Aglaea.Plugins.ClassIsland.Diagnostics.csproj"
+                         PluginId="aglaea.classisland.diagnostics" />
     <ProjectReference Include="@(AglaeaBuiltinPlugin)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>

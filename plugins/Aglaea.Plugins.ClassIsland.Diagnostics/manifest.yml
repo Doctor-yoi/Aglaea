@@ -1,0 +1,16 @@
+id: aglaea.classisland.diagnostics
+name: ClassIsland 客户端诊断
+description: 从在线的 ClassIsland 客户端拉取应用设置、档案、组件、自动化、日志与插件列表并保存为快照，可以查看和对比。
+version: 0.1.0
+apiVersion: 1.0.0
+author: ClassIsland
+entranceAssembly: Aglaea.Plugins.ClassIsland.Diagnostics.dll
+host: aglaea
+dependencies:
+  - id: aglaea.classisland.core
+permissions:
+  - id: classisland.diagnostics.pull
+    name: 客户端诊断
+    description: 从节点下的客户端拉取配置与日志，查看和删除快照。
+web:
+  entry: web/index.js
