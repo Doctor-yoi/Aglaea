@@ -3,6 +3,8 @@ packages:
   - packages/*
   # 内置插件的前端，构建输出由对应的插件项目复制到插件目录的 web 中。
   - plugins/*
+  # 示例插件的前端，由 samples/ 下的打包脚本构建并放进插件包。
+  - samples/*
 
 allowBuilds:
   esbuild: true

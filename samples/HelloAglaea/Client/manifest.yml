@@ -1,0 +1,8 @@
+id: aglaea.samples.hello.client
+name: Aglaea 示例插件（客户端）
+description: 由 Aglaea 示例插件内嵌、可由集控下发的 ClassIsland 插件。安装后在设置中添加“Aglaea 示例”页面。
+entranceAssembly: Aglaea.Samples.HelloAglaea.Client.dll
+url: https://github.com/ClassIsland/ClassIsland
+apiVersion: 2.0.0.0
+version: 0.1.0.0
+author: ClassIsland

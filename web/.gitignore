@@ -3,3 +3,4 @@
 
 # 插件前端的构建输出
 plugins/*/dist
+samples/*/dist
