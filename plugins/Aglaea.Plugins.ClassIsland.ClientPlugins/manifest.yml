@@ -1,0 +1,21 @@
+id: aglaea.classisland.clientplugins
+name: ClassIsland 客户端插件管理
+description: 把服务端插件内嵌的 ClassIsland 客户端插件分配到组织节点或客户端，由服务器签名后下发安装，并跟踪各客户端的安装状态。
+version: 0.1.0
+apiVersion: 1.0.0
+author: ClassIsland
+entranceAssembly: Aglaea.Plugins.ClassIsland.ClientPlugins.dll
+host: aglaea
+dependencies:
+  - id: aglaea.classisland.core
+permissions:
+  - id: classisland.clientplugins.read
+    name: 查看客户端插件
+    description: 查看可下发的客户端插件、分配情况与安装状态。
+  - id: classisland.clientplugins.manage
+    name: 管理客户端插件
+    description: 把客户端插件分配给节点或客户端、取消分配，以及重新推送安装。
+capabilities:
+  - plugin.install
+web:
+  entry: web/index.js

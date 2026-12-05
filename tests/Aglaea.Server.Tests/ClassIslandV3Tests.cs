@@ -147,8 +147,13 @@ public sealed class ClassIslandV3Tests(PostgresFixture postgres) : IAsyncLifetim
         var sent = await _root.PostAsJsonAsync("/api/v1/classisland/notifications/send",
             new { notification, orgNodeIds = new[] { _class1.Id } }, Json, Ct);
         Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
-        var command = (await NextAsync(call)).Command;
-        Assert.Equal((int)CommandTypes.SendNotification, command.Type);
+        // 之前的变更可能再触发一次 DataUpdated，跳过。
+        Command command;
+        do
+        {
+            command = (await NextAsync(call)).Command;
+        } while (command?.Type == (int)CommandTypes.DataUpdated);
+        Assert.Equal((int)CommandTypes.SendNotification, command!.Type);
         Assert.Equal("v3 通知", SendNotification.Parser.ParseFrom(command.Payload).MessageContent);
 
         await call.RequestStream.CompleteAsync();

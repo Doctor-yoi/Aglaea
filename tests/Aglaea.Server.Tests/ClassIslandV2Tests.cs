@@ -417,13 +417,20 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
-    public async Task UnRegister_RemovesClient()
+    public async Task UnRegister_RequiresSessionAndRemovesClient()
     {
-        var client = new V2Client(_channel, Guid.NewGuid(), "");
-        await client.RegisterAsync();
+        var client = new V2Client(_channel, Guid.NewGuid(), await CreateEnrollmentCodeAsync(_class1.Id));
+        var service = new ClientRegister.ClientRegisterClient(_channel);
+        var request = new ClientRegisterCsReq { ClientUid = client.Cuid.ToString() };
 
-        var rsp = await new ClientRegister.ClientRegisterClient(_channel).UnRegisterAsync(
-            new ClientRegisterCsReq { ClientUid = client.Cuid.ToString() }, client.Metadata(), cancellationToken: Ct);
+        // 只凭 CUID 不能注销。
+        await client.ConnectAsync((await client.RegisterAsync()).ServerPublicKey);
+        var anonymous = await Assert.ThrowsAsync<RpcException>(async () =>
+            await service.UnRegisterAsync(request, cancellationToken: Ct));
+        Assert.Equal(StatusCode.Unauthenticated, anonymous.StatusCode);
+        Assert.NotNull(await GetClientAsync(client.Cuid));
+
+        var rsp = await service.UnRegisterAsync(request, client.Metadata(), cancellationToken: Ct);
 
         Assert.Equal(Retcode.Success, rsp.Retcode);
         Assert.Null(await GetClientAsync(client.Cuid));
