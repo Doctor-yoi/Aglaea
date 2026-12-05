@@ -19,25 +19,22 @@ web:
 
 `vue`、`vue-router`、`pinia`、`naive-ui`、`aglaea-web-sdk`
 
-用 Vite 构建插件前端：
+用 Vite 构建插件前端，`aglaea-web-sdk/vite` 中的 `aglaeaPlugin()` 按约定配置构建：以库模式输出单个入口 `index.js`，
+把共享模块声明为外部依赖，并把样式（包括单文件组件的 `<style>`）注入到入口模块中——管理平台只导入入口模块，不会加载单独的 CSS 文件。
 
 ```ts
 // vite.config.ts
 import vue from '@vitejs/plugin-vue'
+import { aglaeaPlugin } from 'aglaea-web-sdk/vite'
 import { defineConfig } from 'vite'
-import { sharedModules } from 'aglaea-web-sdk/shared-modules'
 
-export default defineConfig({
-  plugins: [vue()],
-  build: {
-    outDir: 'web',
-    lib: { entry: 'src/index.ts', formats: ['es'], fileName: () => 'index.js' },
-    rolldownOptions: { external: [...sharedModules] },
-  },
-})
+export default defineConfig({ plugins: [vue(), aglaeaPlugin()] })
 ```
 
-样式请使用 Naive UI 组件或插件自带的 CSS；管理平台的 Tailwind 类名只包含外壳用到的部分，插件不应依赖。
+构建输出位于 `dist`，打包插件时放在插件目录的 `web` 中。内置插件的前端位于 `web/plugins/<名称>`，在 `web` 目录执行
+`pnpm -r build` 构建，插件项目通过 `AglaeaPluginWeb` 属性在 .NET 构建时把 `dist` 复制到插件目录的 `web` 中。
+
+样式请使用 Naive UI 组件或插件自带的 CSS（如单文件组件的 scoped 样式）；管理平台的 Tailwind 类名只包含外壳用到的部分，插件不应依赖。
 
 ## 定义插件
 
