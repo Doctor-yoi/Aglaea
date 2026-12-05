@@ -5,7 +5,7 @@ import {
   NAlert, NButton, NCard, NCheckbox, NCheckboxGroup, NDataTable, NEmpty, NModal, NPopconfirm, NRadioButton,
   NRadioGroup, NSelect, NSpace, NSpin, NTag, NText, NTime, useMessage, type DataTableColumns, type SelectOption,
 } from 'naive-ui'
-import { getErrorMessage, useAccess, useOrg } from 'aglaea-web-sdk'
+import { getErrorMessage, useAccess, useOrg, useRealtimeEvent } from 'aglaea-web-sdk'
 import { clientApi, clientLabel, type ClientInfo } from 'aglaea-classisland-web'
 
 import {
@@ -109,6 +109,25 @@ async function loadSnapshots() {
     loadingSnapshots.value = false
   }
 }
+
+// 客户端上下线后刷新在线状态，否则页面会一直显示打开时的状态。
+async function refreshClient() {
+  if (!clientId.value || !client.value) return
+  try {
+    const latest = await clientApi.get(clientId.value) as ClientDetail
+    if (latest.id === clientId.value) client.value = latest
+  } catch {
+    // 下一次事件再刷新。
+  }
+}
+
+let refreshTimer: ReturnType<typeof setTimeout> | undefined
+useRealtimeEvent('*', (event) => {
+  if (event.type.startsWith('clients.')) {
+    clearTimeout(refreshTimer)
+    refreshTimer = setTimeout(refreshClient, 500)
+  }
+})
 
 async function loadClient() {
   client.value = null
