@@ -35,11 +35,11 @@
 
   <Target Name="CopyAglaeaBuiltinPlugins" AfterTargets="Build">
     <ItemGroup>
-      <_AglaeaBuiltinPluginOutput Include="%(AglaeaBuiltinPlugin.RootDir)%(AglaeaBuiltinPlugin.Directory)bin\$(Configuration)\$(TargetFramework)\*.*"
+      <_AglaeaBuiltinPluginOutput Include="%(AglaeaBuiltinPlugin.RootDir)%(AglaeaBuiltinPlugin.Directory)bin\$(Configuration)\$(TargetFramework)\**\*.*"
                                   PluginId="%(AglaeaBuiltinPlugin.PluginId)" />
       <!-- 宿主已提供的程序集与仅在设计时使用的程序集不复制。 -->
       <_AglaeaBuiltinPluginOutput Remove="@(_AglaeaBuiltinPluginOutput)"
-                                  Condition="('%(Filename)%(Extension)' != 'manifest.yml' And Exists('$(OutDir)%(Filename)%(Extension)'))
+                                  Condition="('%(Filename)%(Extension)' != 'manifest.yml' And Exists('$(OutDir)%(RecursiveDir)%(Filename)%(Extension)'))
                                     Or $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.CodeAnalysis'))
                                     Or $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.EntityFrameworkCore'))
                                     Or $([System.String]::Copy('%(Filename)').StartsWith('System.Composition'))
@@ -51,7 +51,7 @@
     </ItemGroup>
     <RemoveDir Directories="@(AglaeaBuiltinPlugin->'$(OutDir)plugins\builtin\%(PluginId)')" />
     <Copy SourceFiles="@(_AglaeaBuiltinPluginOutput)"
-          DestinationFolder="$(OutDir)plugins\builtin\%(_AglaeaBuiltinPluginOutput.PluginId)"
+          DestinationFiles="@(_AglaeaBuiltinPluginOutput->'$(OutDir)plugins\builtin\%(PluginId)\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 

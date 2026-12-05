@@ -5,13 +5,12 @@
 FROM node:22-alpine AS web
 WORKDIR /src/web
 RUN corepack enable
-COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
-COPY web/aglaea.client/package.json aglaea.client/
-COPY web/packages/aglaea-web-sdk/package.json packages/aglaea-web-sdk/
+COPY web/ ./
 RUN --mount=type=cache,id=aglaea-pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
-COPY web/ ./
-RUN pnpm --filter aglaea.client build
+# 构建 Web 外壳与内置插件的前端，插件前端的输出收集到 /out 中，保持 web/plugins/<名称>/dist 的结构。
+RUN pnpm -r build \
+    && for dir in plugins/*/; do mkdir -p "/out/$dir" && cp -r "${dir}dist" "/out/$dir"; done
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
@@ -27,6 +26,7 @@ RUN --mount=type=cache,id=aglaea-nuget,target=/root/.nuget/packages \
     dotnet restore src/Aglaea.Server/Aglaea.Server.csproj
 COPY src/ src/
 COPY --from=web /src/web/aglaea.client/dist/ src/Aglaea.Server/wwwroot/
+COPY --from=web /out/plugins/ web/plugins/
 RUN --mount=type=cache,id=aglaea-nuget,target=/root/.nuget/packages \
     dotnet publish src/Aglaea.Server/Aglaea.Server.csproj -c Release -o /app --no-restore
 
