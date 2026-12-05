@@ -7,6 +7,7 @@ WORKDIR /src/web
 RUN corepack enable
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 COPY web/aglaea.client/package.json aglaea.client/
+COPY web/packages/aglaea-web-sdk/package.json packages/aglaea-web-sdk/
 RUN --mount=type=cache,id=aglaea-pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 COPY web/ ./

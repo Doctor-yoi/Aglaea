@@ -1,0 +1,7 @@
+<Project>
+  <!--
+    ClassIsland 通过 ClassIsland.SimpleGitInfoGenerator 调用 git 获取版本号。没有 git 信息时（如构建 Docker 镜像，
+    构建上下文不含子模块的 .git），跳过这一步，使用包中的默认值（版本 0.0.0.0）。
+  -->
+  <Import Project="NoGitInfo.targets" Condition="!Exists('$(MSBuildThisFileDirectory)ClassIsland/.git')" />
+</Project>

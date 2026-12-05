@@ -1,0 +1,4 @@
+<Project>
+  <!-- 覆盖 ClassIsland.SimpleGitInfoGenerator 中的同名目标。 -->
+  <Target Name="GetGitInfoForSourceGenerator" />
+</Project>

@@ -9,9 +9,17 @@
 .vs/
 .vscode/
 tests/
-vendors/
 doc/
 deploy/
 aspire-output/
 src/Aglaea.Server/data/
 src/Aglaea.Server/wwwroot/
+
+# 子模块的 .git 只是指向主仓库的链接，在镜像中无效（vendors/Directory.Build.targets 据此跳过获取 git 信息）。
+# ClassIsland 子模块只需要 ClassIsland.Shared 及其导入的构建文件。
+vendors/ClassIsland/**
+!vendors/ClassIsland/*.props
+!vendors/ClassIsland/AssemblyInfo.cs
+!vendors/ClassIsland/ClassIsland.Shared/**
+vendors/**/bin/
+vendors/**/obj/
