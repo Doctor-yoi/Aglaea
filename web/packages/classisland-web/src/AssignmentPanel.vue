@@ -2,13 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import {
   NButton, NEmpty, NList, NListItem, NPopconfirm, NRadioButton, NRadioGroup, NSelect, NSpace, NTag, NText,
-  NTreeSelect, useMessage, type SelectOption, type TreeSelectOption,
+  NTreeSelect, useMessage, type SelectOption,
 } from 'naive-ui'
 import { getErrorMessage, useAccess, useOrg } from 'aglaea-web-sdk'
 
 import {
   clientApi, clientLabel, configApi, CorePermissions, type ClientInfo, type ConfigAssignment, type ConfigTargetType,
 } from './api'
+import { orgTreeOptions } from './org'
 
 const props = defineProps<{
   objectId: string
@@ -61,24 +62,7 @@ const targetType = ref<ConfigTargetType>('OrgNode')
 const targetId = ref<string | null>(null)
 const adding = ref(false)
 
-const treeOptions = computed<TreeSelectOption[]>(() => {
-  const byParent = new Map<string | null, TreeSelectOption[]>()
-  for (const node of nodes.value) {
-    const option: TreeSelectOption = {
-      key: node.id,
-      label: node.name,
-      disabled: !node.accessible || !can(CorePermissions.ConfigWrite, node.id),
-    }
-    byParent.set(node.parentId, [...(byParent.get(node.parentId) ?? []), option])
-  }
-
-  const attach = (option: TreeSelectOption): TreeSelectOption => {
-    const children = byParent.get(option.key as string)
-    return children ? { ...option, children: children.map(attach) } : option
-  }
-
-  return (byParent.get(null) ?? []).map(attach)
-})
+const treeOptions = computed(() => orgTreeOptions(nodes.value, (node) => !can(CorePermissions.ConfigWrite, node.id)))
 
 const clientOptions = ref<SelectOption[]>([])
 const searchingClients = ref(false)
