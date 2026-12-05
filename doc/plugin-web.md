@@ -34,7 +34,9 @@ export default defineConfig({ plugins: [vue(), aglaeaPlugin()] })
 构建输出位于 `dist`，打包插件时放在插件目录的 `web` 中。内置插件的前端位于 `web/plugins/<名称>`，在 `web` 目录执行
 `pnpm -r build` 构建，插件项目通过 `AglaeaPluginWeb` 属性在 .NET 构建时把 `dist` 复制到插件目录的 `web` 中。
 
-样式请使用 Naive UI 组件或插件自带的 CSS（如单文件组件的 scoped 样式）；管理平台的 Tailwind 类名只包含外壳用到的部分，插件不应依赖。
+样式请使用 Naive UI 组件或插件自带的 CSS（如单文件组件的 scoped 样式）；管理平台的 Tailwind 类名只包含外壳用到的部分，插件不应依赖。反过来，外壳的 Tailwind 工具类是全局生效的，插件自定义的类名不要与之重名（如 `grid`、`flex`、`table`、`hidden`、`container`），否则 scoped 样式之外还会叠加外壳的样式；建议加上插件前缀，如 `pf-table`。
+
+外壳和插件之间传递的数据如果来自响应式对象，不能直接用 `structuredClone`（Vue 的代理对象无法被克隆），请先 `toRaw`，或者对纯 JSON 数据用 `JSON.parse(JSON.stringify(...))`。
 
 ## 定义插件
 
