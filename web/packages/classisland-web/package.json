@@ -1,0 +1,27 @@
+{
+  "name": "aglaea-classisland-web",
+  "version": "0.1.0",
+  "description": "ClassIsland 集控插件前端共用的组件与接口（随各插件前端一起打包，不是共享模块）",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "type-check": "vue-tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "aglaea-web-sdk": "workspace:*",
+    "naive-ui": "^2.45.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@vue/tsconfig": "^0.9.1",
+    "aglaea-web-sdk": "workspace:*",
+    "naive-ui": "^2.45.3",
+    "typescript": "~6.0.0",
+    "vue": "^3.5.38",
+    "vue-router": "^5.3.0",
+    "vue-tsc": "^3.3.5"
+  }
+}
