@@ -28,7 +28,8 @@ internal static class CoreEndpoints
         api.MapGet("/settings", GetSettingsAsync).WithName("GetClassIslandSettings").WithSummary("获取集控设置");
         api.MapPut("/settings", UpdateSettingsAsync).WithName("UpdateClassIslandSettings").WithSummary("修改集控设置");
 
-        api.MapGet("/objects", ListObjectsAsync).WithName("ListClassIslandConfigObjects").WithSummary("获取配置对象列表");
+        api.MapGet("/objects", ListObjectsAsync).WithName("ListClassIslandConfigObjects").WithSummary("获取配置对象列表")
+            .WithDescription("includeContent 为 true 时同时返回内容，用于批量编辑科目、按课表引用显示名称等。");
         api.MapPost("/objects", CreateObjectAsync).WithName("CreateClassIslandConfigObject").WithSummary("创建配置对象");
         api.MapGet("/objects/{id:guid}", GetObjectAsync).WithName("GetClassIslandConfigObject").WithSummary("获取配置对象");
         api.MapPut("/objects/{id:guid}", UpdateObjectAsync).WithName("UpdateClassIslandConfigObject")
@@ -71,10 +72,12 @@ internal static class CoreEndpoints
     }
 
     private static async Task<Ok<List<ConfigObjectSummaryDto>>> ListObjectsAsync(ConfigKind? kind,
-        ConfigObjectService service, IAccessControl access, CancellationToken cancellationToken)
+        bool? includeContent, ConfigObjectService service, IAccessControl access,
+        CancellationToken cancellationToken)
     {
         await EnsureCanReadAnyAsync(access, cancellationToken);
-        return TypedResults.Ok((await service.ListAsync(kind, cancellationToken)).Select(o => o.ToSummary()).ToList());
+        return TypedResults.Ok((await service.ListAsync(kind, cancellationToken))
+            .Select(o => o.ToSummary(includeContent == true)).ToList());
     }
 
     private static async Task<Ok<ConfigObjectDto>> GetObjectAsync(Guid id, ConfigObjectService service,
