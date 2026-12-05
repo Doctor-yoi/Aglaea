@@ -16,7 +16,7 @@ namespace Aglaea.Plugins.ClassIsland.V2.Grpc;
 /// v2 客户端没有注册码字段：客户端设置中的“班级标识”如果是有效的注册码，按注册码加入对应节点；
 /// 否则按服务器配置决定是否允许无注册码加入（默认进入根节点并等待审批）。
 /// </remarks>
-public sealed class ClientRegisterService(IClientRegistry registry, V2ServerKey serverKey)
+public sealed class ClientRegisterService(IClientRegistry registry, V2ServerKey serverKey, V2Connections connections)
     : ClientRegister.ClientRegisterBase
 {
     /// <inheritdoc />
@@ -64,6 +64,15 @@ public sealed class ClientRegisterService(IClientRegistry registry, V2ServerKey 
         if (!Guid.TryParse(request.ClientUid, out var cuid))
         {
             return new ClientRegisterScRsp { Retcode = Retcode.InvalidRequest, Message = "客户端 ID 无效。" };
+        }
+
+        // 注销会删除客户端记录，必须由持有该客户端有效会话的调用方发起，不能只凭 CUID。
+        var headers = context.RequestHeaders;
+        if (!Guid.TryParse(headers.GetValue("cuid"), out var headerCuid) || headerCuid != cuid ||
+            !Guid.TryParse(headers.GetValue("session"), out var sessionId) ||
+            connections.GetSession(sessionId) is not { } session || session.Cuid != cuid)
+        {
+            throw new RpcException(new Status(StatusCode.Unauthenticated, "注销需要有效的会话，请先握手。"));
         }
 
         try
