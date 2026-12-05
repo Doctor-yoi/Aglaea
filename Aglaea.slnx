@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/plugins/">
     <Project Path="plugins/Aglaea.Plugins.ClassIsland.Core/Aglaea.Plugins.ClassIsland.Core.csproj" />
+    <Project Path="plugins/Aglaea.Plugins.ClassIsland.Policies/Aglaea.Plugins.ClassIsland.Policies.csproj" />
     <Project Path="plugins/Aglaea.Plugins.ClassIsland.V2/Aglaea.Plugins.ClassIsland.V2.csproj" />
   </Folder>
   <Folder Name="/src/">
