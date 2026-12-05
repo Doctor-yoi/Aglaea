@@ -118,6 +118,7 @@ export default definePlugin({
 | `useOrg()` | 当前用户可见的组织节点与 `displayPath(id)` |
 | `useRealtimeEvent(type, handler)` | 订阅实时事件（`*` 为全部），组件卸载时自动取消 |
 | `checkCapabilities`、`partitionByCapability`、`capabilityLabel` | 客户端能力判断与显示名称 |
+| `navigate(to)` | 在控制台内跳转，如在客户端操作的 `run` 中打开插件页面 |
 | `JsonSchemaForm` | 按 JSON Schema 渲染表单，`v-model:value`，`validate()` 校验 |
 
 `JsonSchemaForm` 支持的 schema：`object`（嵌套对象显示为分组）、`string`（`enum` / `oneOf` 下拉框，`format` 为 `date`、`date-time`、`password`，`x-widget: 'textarea'` 多行）、`number`、`integer`、`boolean`、`array`（带 `enum` 的多选或字符串标签）；`title` 为标签，`description` 为占位文字，支持 `default`、`readOnly`、`required`、`minLength`、`maxLength`、`pattern`、`minimum`、`maximum`、`minItems`、`maxItems`。
