@@ -29,6 +29,8 @@
                          PluginId="aglaea.classisland.core" />
     <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.V2\Aglaea.Plugins.ClassIsland.V2.csproj"
                          PluginId="aglaea.classisland.v2" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.V3\Aglaea.Plugins.ClassIsland.V3.csproj"
+                         PluginId="aglaea.classisland.v3" />
     <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Policies\Aglaea.Plugins.ClassIsland.Policies.csproj"
                          PluginId="aglaea.classisland.policies" />
     <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Notifications\Aglaea.Plugins.ClassIsland.Notifications.csproj"

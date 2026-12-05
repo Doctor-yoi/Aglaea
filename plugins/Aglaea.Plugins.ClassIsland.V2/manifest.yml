@@ -1,6 +1,6 @@
 id: aglaea.classisland.v2
 name: ClassIsland v2 兼容绑定
-description: 实现 Cyrene_MSP v2 协议，供已发布的 ClassIsland 2.x 客户端加入 Aglaea。协议本身只以客户端 ID 识别客户端，安全性较弱，所有客户端升级到支持 v3 的版本后建议停用。
+description: 实现 v2 协议，供已发布的 ClassIsland 2.x 客户端加入 Aglaea。协议本身只以客户端 ID 识别客户端，安全性较弱，所有客户端升级到支持 v3 的版本后建议停用。
 version: 0.1.0
 apiVersion: 1.0.0
 author: ClassIsland

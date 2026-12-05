@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>ClassIsland Cyrene_MSP v2 兼容绑定，供已发布的 ClassIsland 2.x 客户端加入 Aglaea。</Description>
+    <Description>ClassIsland v2 协议兼容绑定，供已发布的 ClassIsland 2.x 客户端加入 Aglaea。</Description>
   </PropertyGroup>
 
   <ItemGroup>

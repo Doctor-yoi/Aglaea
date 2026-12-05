@@ -71,6 +71,7 @@ public sealed class PluginHost
     public void InitializePlugins(IServiceCollection services)
     {
         services.AddSingleton(this);
+        services.AddSingleton<IPluginCatalog>(new PluginCatalog(this));
         foreach (var plugin in LoadedPlugins.ToList())
         {
             try
@@ -456,5 +457,11 @@ public sealed class PluginHost
         plugin.LoadContext = context;
         plugin.Instance = instance;
         plugin.Status = PluginStatus.Loaded;
+    }
+
+    private sealed class PluginCatalog(PluginHost host) : IPluginCatalog
+    {
+        public IReadOnlyList<LoadedPluginInfo> GetLoadedPlugins() =>
+            host.LoadedPlugins.Select(p => new LoadedPluginInfo(p.Manifest, p.Directory, p.IsBuiltin)).ToList();
     }
 }

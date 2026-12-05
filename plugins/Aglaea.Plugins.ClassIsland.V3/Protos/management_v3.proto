@@ -1,0 +1,268 @@
+// ClassIsland 集控 v3 协议。说明见 doc/protocol/v3.md。
+//
+// 客户端（ClassIsland.Shared/Protobuf/V3/management_v3.proto）与服务端各持有一份本文件，
+// 两份文件除 csharp_namespace 外必须一致。协议只增不改：新增字段使用新的编号，不修改、不复用已有编号。
+syntax = "proto3";
+
+package classisland.management.v3;
+
+option csharp_namespace = "Aglaea.Plugins.ClassIsland.V3.Protocol";
+
+import "google/protobuf/timestamp.proto";
+
+service ManagementV3 {
+  // 查询服务器信息。不需要会话。
+  rpc GetServerInfo(GetServerInfoRequest) returns (ServerInfo);
+  // 用客户端密钥注册（或更新注册）。不需要会话。
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  // 建立会话第一步：服务器下发随机数并签名，证明服务器身份。
+  rpc BeginSession(BeginSessionRequest) returns (BeginSessionResponse);
+  // 建立会话第二步：客户端对随机数签名，证明客户端身份，服务器签发会话。
+  rpc CompleteSession(CompleteSessionRequest) returns (CompleteSessionResponse);
+  // 会话内的双向消息流。需要会话元数据。
+  rpc Connect(stream ClientMessage) returns (stream ServerMessage);
+  // 退出集控。需要会话元数据。
+  rpc Unregister(UnregisterRequest) returns (UnregisterResponse);
+}
+
+// ---------- 服务器信息与注册 ----------
+
+message GetServerInfoRequest {}
+
+message ServerInfo {
+  // 服务器支持的协议版本，例如 [3]。
+  repeated int32 protocol_versions = 1;
+  string organization_name = 2;
+  // 服务器公钥（ECDSA P-256，SubjectPublicKeyInfo DER）。
+  bytes server_public_key = 3;
+  // 服务器公钥 ID：公钥 SHA-256 的十六进制小写前 16 位。
+  string server_key_id = 4;
+  // 服务器软件名称与版本，仅用于显示。
+  string server_name = 5;
+  string server_version = 6;
+}
+
+message RegisterRequest {
+  // 客户端唯一 ID（GUID 字符串）。
+  string cuid = 1;
+  // 客户端公钥（ECDSA P-256，SubjectPublicKeyInfo DER）。
+  bytes client_public_key = 2;
+  // 注册码，可以为空。
+  string enrollment_code = 3;
+  // 客户端设置中的班级标识，仅用于显示。
+  string class_identity = 4;
+  ClientInfo client_info = 5;
+  repeated string capabilities = 6;
+  // 客户端对 "classisland-v3-register:{cuid}:" + client_public_key 的签名（ECDSA P-256 SHA-256，IEEE P1363 格式），
+  // 证明客户端持有私钥。
+  bytes signature = 7;
+}
+
+enum RegisterResult {
+  REGISTER_RESULT_UNSPECIFIED = 0;
+  // 已注册并已批准。
+  REGISTER_RESULT_APPROVED = 1;
+  // 已注册，等待管理员审批。
+  REGISTER_RESULT_PENDING = 2;
+  // 客户端已被管理员拒绝。
+  REGISTER_RESULT_REJECTED = 3;
+  // 请求无效（例如注册码无效、签名错误、客户端 ID 已绑定其他密钥）。
+  REGISTER_RESULT_INVALID = 4;
+}
+
+message RegisterResponse {
+  RegisterResult result = 1;
+  string message = 2;
+  bytes server_public_key = 3;
+  string server_key_id = 4;
+  string organization_name = 5;
+}
+
+// ---------- 会话 ----------
+
+message BeginSessionRequest {
+  string cuid = 1;
+}
+
+enum SessionResult {
+  SESSION_RESULT_UNSPECIFIED = 0;
+  SESSION_RESULT_OK = 1;
+  // 客户端尚未注册，或服务器上没有该客户端的密钥，需要重新注册。
+  SESSION_RESULT_NOT_REGISTERED = 2;
+  SESSION_RESULT_PENDING = 3;
+  SESSION_RESULT_REJECTED = 4;
+  // 签名无效或随机数过期。
+  SESSION_RESULT_INVALID = 5;
+}
+
+message BeginSessionResponse {
+  SessionResult result = 1;
+  string message = 2;
+  // 32 字节随机数，60 秒内有效，只能使用一次。
+  bytes nonce = 3;
+  // 服务器对 "classisland-v3-server:{cuid}:" + nonce 的签名。客户端必须用注册时保存的服务器公钥验证。
+  bytes server_signature = 4;
+  string server_key_id = 5;
+}
+
+message CompleteSessionRequest {
+  string cuid = 1;
+  bytes nonce = 2;
+  // 客户端对 "classisland-v3-session:{cuid}:" + nonce 的签名。
+  bytes signature = 3;
+  ClientInfo client_info = 4;
+  repeated string capabilities = 5;
+}
+
+message CompleteSessionResponse {
+  SessionResult result = 1;
+  string message = 2;
+  // 会话 ID。之后的请求在 gRPC 元数据 / HTTP 头中携带：
+  //   cuid: {cuid}
+  //   session: {session_id}
+  string session_id = 3;
+  // 客户端发送心跳的间隔（秒）。服务器在 4 倍间隔内收不到心跳时关闭会话。
+  int32 heartbeat_interval_seconds = 4;
+}
+
+message UnregisterRequest {}
+
+message UnregisterResponse {}
+
+// ---------- 客户端信息 ----------
+
+message ClientInfo {
+  string client_version = 1;
+  string computer_name = 2;
+  string os_description = 3;
+  // 进程架构，例如 X64、Arm64。
+  string architecture = 4;
+  // .NET 运行时描述。
+  string runtime = 5;
+  google.protobuf.Timestamp boot_time = 6;
+  google.protobuf.Timestamp client_start_time = 7;
+  string cpu = 8;
+  int64 memory_bytes = 9;
+  string machine_serial = 10;
+  repeated NetworkInterface network_interfaces = 11;
+  repeated Display displays = 12;
+}
+
+message NetworkInterface {
+  string name = 1;
+  // 形如 AA:BB:CC:DD:EE:FF。
+  string mac_address = 2;
+  repeated string ip_addresses = 3;
+}
+
+message Display {
+  string name = 1;
+  int32 width = 2;
+  int32 height = 3;
+  double scale = 4;
+  bool is_primary = 5;
+}
+
+// ---------- 消息流 ----------
+
+message ClientMessage {
+  oneof body {
+    Heartbeat heartbeat = 1;
+    CapabilitiesUpdate capabilities = 2;
+    ClientInfoUpdate client_info = 3;
+    ConfigUpload config_upload = 4;
+    AuditEvent audit = 5;
+    PluginOperationResult plugin_result = 6;
+    PluginMessage plugin_message = 7;
+  }
+}
+
+message ServerMessage {
+  oneof body {
+    Heartbeat heartbeat = 1;
+    Command command = 2;
+    InstallPlugin install_plugin = 3;
+    UninstallPlugin uninstall_plugin = 4;
+    PluginMessage plugin_message = 5;
+  }
+}
+
+message Heartbeat {}
+
+// 客户端能力全量更新，例如客户端插件增删后。
+message CapabilitiesUpdate {
+  repeated string capabilities = 1;
+}
+
+message ClientInfoUpdate {
+  ClientInfo client_info = 1;
+}
+
+// 沿用 v2 协议的指令：type 为 ClassIsland.Shared.Protobuf.Enum.CommandTypes 的值，payload 为对应指令的消息。
+message Command {
+  int32 type = 1;
+  bytes payload = 2;
+}
+
+// 对 GetClientConfig 指令的回复，与 v2 协议 ConfigUploadScReq 含义相同。
+message ConfigUpload {
+  string request_id = 1;
+  string payload = 2;
+}
+
+// 与 v2 协议 AuditScReq 含义相同：event 为 AuditEvents 的值，payload 为对应事件的消息。
+message AuditEvent {
+  int32 event = 1;
+  bytes payload = 2;
+  google.protobuf.Timestamp timestamp = 3;
+}
+
+// 安装客户端插件。客户端用 HTTP 下载插件包：
+//   GET {server}{download_path}，携带 cuid 与 session 请求头。
+// 客户端必须校验包的 SHA-256 与服务器签名，任一不符都拒绝安装。
+message InstallPlugin {
+  string request_id = 1;
+  string plugin_id = 2;
+  string version = 3;
+  string name = 4;
+  string download_path = 5;
+  int64 size = 6;
+  bytes sha256 = 7;
+  // 服务器对 "classisland-v3-plugin:{plugin_id}:{version}:" + sha256 的签名。
+  bytes signature = 8;
+}
+
+message UninstallPlugin {
+  string request_id = 1;
+  string plugin_id = 2;
+}
+
+enum PluginOperationStatus {
+  PLUGIN_OPERATION_STATUS_UNSPECIFIED = 0;
+  // 已安装或卸载，客户端重启后生效。
+  PLUGIN_OPERATION_STATUS_PENDING_RESTART = 1;
+  // 该版本已经安装。
+  PLUGIN_OPERATION_STATUS_ALREADY_DONE = 2;
+  // 用户在本机确认时拒绝。
+  PLUGIN_OPERATION_STATUS_DECLINED = 3;
+  // 签名或校验和不符。
+  PLUGIN_OPERATION_STATUS_VERIFICATION_FAILED = 4;
+  PLUGIN_OPERATION_STATUS_FAILED = 5;
+  // 正在等待本机用户确认。
+  PLUGIN_OPERATION_STATUS_WAITING_CONFIRMATION = 6;
+}
+
+message PluginOperationResult {
+  string request_id = 1;
+  string plugin_id = 2;
+  string version = 3;
+  PluginOperationStatus status = 4;
+  string message = 5;
+}
+
+// 按插件 ID 划分命名空间的通用消息通道，供服务端插件与对应的客户端插件通信。
+message PluginMessage {
+  string plugin_id = 1;
+  string channel = 2;
+  bytes payload = 3;
+}

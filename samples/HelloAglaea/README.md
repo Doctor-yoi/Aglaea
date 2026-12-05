@@ -49,6 +49,6 @@ client/aglaea.samples.hello.client.cipx  # 内嵌的 ClassIsland 客户端插件
 插件包已经内嵌客户端插件，但**向客户端下发安装目前还不可用**：
 
 - 服务端需要 ClientPlugins 插件（计划 A5）对客户端包签名并下发；
-- ClassIsland 客户端需要支持 Cyrene_MSP v3 的插件安装指令和签名校验，现有 2.x 客户端没有这项能力。
+- ClassIsland 客户端需要支持 v3 协议的插件安装指令和签名校验，现有 2.x 客户端没有这项能力。
 
 在此之前，可以手动验证客户端插件本身：把包里的 `client/aglaea.samples.hello.client.cipx` 解出来，放进 ClassIsland 的插件目录或通过客户端的插件页面从本地安装，重启客户端后在设置中找到「Aglaea 示例」页面。
