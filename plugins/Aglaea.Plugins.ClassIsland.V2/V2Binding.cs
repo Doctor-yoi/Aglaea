@@ -3,7 +3,7 @@ using Aglaea.PluginSdk.Clients;
 namespace Aglaea.Plugins.ClassIsland.V2;
 
 /// <summary>
-/// Cyrene_MSP v2 绑定的常量。
+/// v2 协议绑定的常量。
 /// </summary>
 public static class V2Binding
 {
@@ -13,7 +13,7 @@ public static class V2Binding
     public const string BindingId = "classisland-v2";
 
     /// <summary>
-    /// 协议名称（gRPC 元数据 protocol_name）。
+    /// 协议名称（gRPC 元数据 protocol_name），是 v2 客户端发送的固定值。
     /// </summary>
     public const string ProtocolName = "Cyrene_MSP";
 

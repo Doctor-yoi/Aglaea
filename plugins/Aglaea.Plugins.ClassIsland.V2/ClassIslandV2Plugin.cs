@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Aglaea.Plugins.ClassIsland.V2;
 
 /// <summary>
-/// ClassIsland Cyrene_MSP v2 兼容绑定插件。
+/// ClassIsland v2 协议兼容绑定插件。
 /// </summary>
 /// <remarks>
 /// gRPC 需要 HTTP/2。不使用 TLS 时，Kestrel 需要单独配置一个只启用 HTTP/2 的端点供客户端的 gRPC 连接使用，

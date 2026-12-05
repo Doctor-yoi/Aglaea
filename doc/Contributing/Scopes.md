@@ -42,8 +42,8 @@
 
 | 范围                     | 说明                            |
 |------------------------|-------------------------------|
-| binding/classisland-v2 | ClassIsland Cyrene_MSP v2 兼容绑定 |
-| binding/classisland-v3 | ClassIsland Cyrene_MSP v3 原生绑定 |
+| binding/classisland-v2 | ClassIsland v2 协议兼容绑定 |
+| binding/classisland-v3 | ClassIsland v3 协议原生绑定 |
 | plugins/xxx            | 内置插件 xxx，如 `plugins/profiles`  |
 
 | samples/xxx            | 示例插件 xxx，如 `samples/hello-aglaea` |
