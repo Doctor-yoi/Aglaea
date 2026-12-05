@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Aglaea.Plugins.ClassIsland.Core.Data;
 
@@ -99,5 +100,66 @@ public static class EffectiveConfigMerger
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// 档案项引用了但尚未包含的档案项：课表引用的时间表、科目和课表群，时间表引用的默认科目。
+    /// </summary>
+    /// <remarks>
+    /// 管理员只需分配课表，课表用到的时间表与科目随之下发。
+    /// </remarks>
+    public static List<(ConfigKind Kind, Guid Key)> MissingReferences(EffectiveConfig config)
+    {
+        var missing = new HashSet<(ConfigKind, Guid)>();
+
+        void Want(ConfigKind kind, JsonNode? value)
+        {
+            if (value?.GetValueKind() == JsonValueKind.String && Guid.TryParse(value.GetValue<string>(), out var key)
+                && key != Guid.Empty && !config.ProfileItems[kind].ContainsKey(key.ToString("D")))
+            {
+                missing.Add((kind, key));
+            }
+        }
+
+        foreach (var plan in config.ProfileItems[ConfigKind.ClassPlan].Values)
+        {
+            Want(ConfigKind.TimeLayout, plan["TimeLayoutId"]);
+            Want(ConfigKind.ClassPlanGroup, plan["AssociatedGroup"]);
+            if (plan["Classes"] is JsonArray classes)
+            {
+                foreach (var info in classes)
+                {
+                    Want(ConfigKind.Subject, info?["SubjectId"]);
+                }
+            }
+        }
+
+        foreach (var layout in config.ProfileItems[ConfigKind.TimeLayout].Values)
+        {
+            if (layout["Layouts"] is JsonArray items)
+            {
+                foreach (var item in items)
+                {
+                    Want(ConfigKind.Subject, item?["DefaultClassId"]);
+                }
+            }
+        }
+
+        return missing.ToList();
+    }
+
+    /// <summary>
+    /// 加入被引用的档案项（不覆盖已有的同键项）。
+    /// </summary>
+    public static void AddReferenced(EffectiveConfig config, IEnumerable<ConfigObject> objects)
+    {
+        foreach (var obj in objects.Where(o => o.Kind.IsProfileItem()).OrderBy(o => o.UpdatedAt).ThenBy(o => o.Id))
+        {
+            if (JsonNode.Parse(obj.Content) is { } content)
+            {
+                // 同键多个对象时取最近修改的。
+                config.ProfileItems[obj.Kind][obj.Key.ToString("D")] = content;
+            }
+        }
     }
 }
