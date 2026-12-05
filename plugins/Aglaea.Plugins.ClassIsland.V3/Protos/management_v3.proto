@@ -121,7 +121,7 @@ message CompleteSessionResponse {
   //   cuid: {cuid}
   //   session: {session_id}
   string session_id = 3;
-  // 客户端发送心跳的间隔（秒）。服务器在 4 倍间隔内收不到心跳时关闭会话。
+  // 客户端发送心跳的间隔（秒）。服务器在心跳超时（默认 2 分钟）内收不到心跳或 HTTP 请求时关闭会话。
   int32 heartbeat_interval_seconds = 4;
 }
 
