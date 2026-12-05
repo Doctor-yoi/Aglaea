@@ -62,6 +62,21 @@ export default definePlugin({
       batch: true,
       run: (clientIds) => request('/api/attendance/start', { method: 'POST', body: { clientIds } }),
     },
+    {
+      id: 'attendance.remind',
+      label: '签到提醒',
+      requires: 'attendance.checkin',
+      batch: true,
+      // 执行前由管理平台按 JSON Schema 显示表单，填写的值作为 run 的第二个参数。
+      form: {
+        schema: {
+          type: 'object',
+          required: ['text'],
+          properties: { text: { type: 'string', title: '提醒内容', 'x-widget': 'textarea' } },
+        },
+      },
+      run: (clientIds, input) => request('/api/attendance/remind', { method: 'POST', body: { clientIds, ...input } }),
+    },
   ],
 
   // 显示在“设置”页面。提供 schema 时由管理平台渲染表单，也可以提供 component。
