@@ -1,0 +1,10 @@
+id: aglaea.classisland.v3
+name: ClassIsland v3 协议绑定
+description: 实现 v3 协议：客户端用自己的密钥注册并在每次连接时互相验证身份，所有请求都需要会话；支持完整的客户端信息与能力上报，以及向客户端下发经服务器签名的插件。
+version: 0.1.0
+apiVersion: 1.0.0
+author: ClassIsland
+entranceAssembly: Aglaea.Plugins.ClassIsland.V3.dll
+host: aglaea
+dependencies:
+  - id: aglaea.classisland.core

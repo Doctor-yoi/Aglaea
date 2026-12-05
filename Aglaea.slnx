@@ -8,6 +8,7 @@
     <Project Path="plugins/Aglaea.Plugins.ClassIsland.Profiles/Aglaea.Plugins.ClassIsland.Profiles.csproj" />
     <Project Path="plugins/Aglaea.Plugins.ClassIsland.Settings/Aglaea.Plugins.ClassIsland.Settings.csproj" />
     <Project Path="plugins/Aglaea.Plugins.ClassIsland.V2/Aglaea.Plugins.ClassIsland.V2.csproj" />
+    <Project Path="plugins/Aglaea.Plugins.ClassIsland.V3/Aglaea.Plugins.ClassIsland.V3.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Aglaea.AppHost/Aglaea.AppHost.csproj" />

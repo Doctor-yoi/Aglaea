@@ -70,7 +70,7 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
                  {
                      "aglaea.classisland.core", "aglaea.classisland.v2", "aglaea.classisland.policies",
                      "aglaea.classisland.notifications", "aglaea.classisland.profiles", "aglaea.classisland.settings",
-                     "aglaea.classisland.audit", "aglaea.classisland.diagnostics",
+                     "aglaea.classisland.audit", "aglaea.classisland.diagnostics", "aglaea.classisland.v3",
                  })
         {
             var plugin = items.SingleOrDefault(i => i["id"]!.GetValue<string>() == id);
