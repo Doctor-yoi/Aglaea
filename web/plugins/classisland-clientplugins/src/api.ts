@@ -43,6 +43,7 @@ export type ClientPluginInstallState =
   | 'VerificationFailed'
   | 'Failed'
   | 'Uninstalling'
+  | 'RemovedByClient'
 
 export interface ClientPluginInstallation {
   clientId: string
@@ -79,6 +80,7 @@ export const installStateLabels: Record<ClientPluginInstallState, string> = {
   VerificationFailed: '校验失败',
   Failed: '安装失败',
   Uninstalling: '正在卸载',
+  RemovedByClient: '客户端已卸载',
 }
 
 export const installStateTypes: Record<ClientPluginInstallState, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
@@ -91,6 +93,7 @@ export const installStateTypes: Record<ClientPluginInstallState, 'default' | 'in
   VerificationFailed: 'error',
   Failed: 'error',
   Uninstalling: 'info',
+  RemovedByClient: 'warning',
 }
 
 export function formatSize(bytes: number) {

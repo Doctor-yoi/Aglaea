@@ -106,6 +106,11 @@ public enum ClientPluginInstallState
     /// 已取消分配，正在卸载。
     /// </summary>
     Uninstalling,
+
+    /// <summary>
+    /// 曾经安装，之后被客户端本地卸载。不自动重装，管理员可以重新推送。
+    /// </summary>
+    RemovedByClient,
 }
 
 /// <summary>

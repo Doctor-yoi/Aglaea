@@ -144,6 +144,15 @@ public sealed partial class ClientPluginReconciler(
                 continue;
             }
 
+            // 已安装的插件从客户端能力中消失：客户端本地卸载了它。
+            if (installation.Version == package.Version &&
+                installation.State is ClientPluginInstallState.Installed or ClientPluginInstallState.RemovedByClient &&
+                !force)
+            {
+                Set(installation, package.Version, ClientPluginInstallState.RemovedByClient, null, now);
+                continue;
+            }
+
             if (UnsupportedReason(client, package, delivery, canInstall) is { } reason)
             {
                 Set(installation, package.Version, ClientPluginInstallState.Unsupported, reason, now);
