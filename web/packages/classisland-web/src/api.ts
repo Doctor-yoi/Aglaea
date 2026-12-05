@@ -32,6 +32,10 @@ export interface ConfigObjectSummary {
   key: string
   name: string
   updatedAt: string
+  /**
+   * 只在列表接口指定 includeContent 时返回。
+   */
+  content?: ConfigContent | null
 }
 
 export interface ConfigAssignment {
@@ -42,7 +46,7 @@ export interface ConfigAssignment {
   createdAt: string
 }
 
-export interface ConfigObject extends ConfigObjectSummary {
+export interface ConfigObject extends Omit<ConfigObjectSummary, 'content'> {
   content: ConfigContent
   createdAt: string
   assignments: ConfigAssignment[]
@@ -72,7 +76,8 @@ export interface ClientInfo {
 const base = '/api/v1/classisland'
 
 export const configApi = {
-  list: (kind?: ConfigKind) => request<ConfigObjectSummary[]>(`${base}/objects`, { query: { kind } }),
+  list: (kind?: ConfigKind, includeContent = false) =>
+    request<ConfigObjectSummary[]>(`${base}/objects`, { query: { kind, includeContent: includeContent || undefined } }),
   get: (id: string) => request<ConfigObject>(`${base}/objects/${id}`),
   create: (kind: ConfigKind, name: string, content: ConfigContent, key?: string) =>
     request<ConfigObject>(`${base}/objects`, { method: 'POST', body: { kind, name, content, key } }),
@@ -119,4 +124,11 @@ function fallbackGuid() {
   bytes[8] = (bytes[8]! & 0x3f) | 0x80
   const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+/**
+ * 深拷贝 JSON 数据。与 structuredClone 不同，可以用于 Vue 的响应式对象。
+ */
+export function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
 }

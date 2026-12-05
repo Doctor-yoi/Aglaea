@@ -8,7 +8,7 @@ import {
 import { getErrorMessage, useAccess } from 'aglaea-web-sdk'
 
 import AssignmentPanel from './AssignmentPanel.vue'
-import { configApi, CorePermissions, type ConfigContent, type ConfigKind, type ConfigObject,
+import { cloneJson, configApi, CorePermissions, type ConfigContent, type ConfigKind, type ConfigObject,
   type ConfigObjectSummary } from './api'
 
 const props = defineProps<{
@@ -37,6 +37,10 @@ const props = defineProps<{
    * 说明文字，显示在列表上方。
    */
   description?: string
+  /**
+   * 保存时把名称写入内容的 `Name` 字段（ClassIsland 中带名称的档案项）。
+   */
+  syncName?: boolean
 }>()
 
 defineSlots<{
@@ -155,7 +159,10 @@ async function save() {
 
   saving.value = true
   try {
-    const content = props.serialize ? props.serialize(structuredClone(draft.value)) : draft.value
+    let content = props.serialize ? props.serialize(cloneJson(draft.value)) : draft.value
+    if (props.syncName) {
+      content = { ...content, Name: name }
+    }
     applyObject(await configApi.update(current.value.id, name, content))
     message.success('已保存，已分配的在线客户端将收到更新')
     await loadList()
@@ -209,7 +216,8 @@ async function create() {
 
   creating.value = true
   try {
-    const obj = await configApi.create(props.kind, name, props.createContent())
+    const content = props.createContent()
+    const obj = await configApi.create(props.kind, name, props.syncName ? { ...content, Name: name } : content)
     showCreate.value = false
     await loadList()
     savedSnapshot.value = snapshot()
