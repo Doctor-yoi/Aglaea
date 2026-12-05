@@ -5,6 +5,7 @@ import {
   NPopconfirm, NRadioButton, NRadioGroup, NSelect, NSpace, NSwitch, NText, NTime, NTimePicker, useMessage,
   type DataTableColumns,
 } from 'naive-ui'
+import { cloneJson } from 'aglaea-classisland-web'
 import { getErrorMessage } from 'aglaea-web-sdk'
 
 import {
@@ -152,7 +153,7 @@ function openCreate() {
 
 function openEdit(s: NotificationSchedule) {
   editingId.value = s.id
-  draft.value = structuredClone(toRequest(s))
+  draft.value = cloneJson(toRequest(s))
   runAtTs.value = s.runAt ? new Date(s.runAt).getTime() : Date.now() + 3600_000
   timeOfDay.value = s.timeOfDay?.slice(0, 5) ?? '07:50'
   showEditor.value = true
