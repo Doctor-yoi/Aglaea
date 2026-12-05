@@ -33,6 +33,8 @@
                          PluginId="aglaea.classisland.policies" />
     <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Notifications\Aglaea.Plugins.ClassIsland.Notifications.csproj"
                          PluginId="aglaea.classisland.notifications" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Profiles\Aglaea.Plugins.ClassIsland.Profiles.csproj"
+                         PluginId="aglaea.classisland.profiles" />
     <ProjectReference Include="@(AglaeaBuiltinPlugin)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>

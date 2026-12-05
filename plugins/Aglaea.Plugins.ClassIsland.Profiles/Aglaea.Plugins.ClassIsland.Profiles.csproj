@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>ClassIsland 档案编辑：科目、时间表、课表与课表群，以及表格导入。</Description>
+    <AglaeaPluginWeb>$(MSBuildThisFileDirectory)..\..\web\plugins\classisland-profiles</AglaeaPluginWeb>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\src\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,12 @@
+id: aglaea.classisland.profiles
+name: ClassIsland 档案
+description: 编辑 ClassIsland 的科目、时间表、课表与课表群，支持按周网格录入课表、批量编辑科目和从表格导入。分配课表后，用到的时间表与科目随之下发。
+version: 0.1.0
+apiVersion: 1.0.0
+author: ClassIsland
+entranceAssembly: Aglaea.Plugins.ClassIsland.Profiles.dll
+host: aglaea
+dependencies:
+  - id: aglaea.classisland.core
+web:
+  entry: web/index.js

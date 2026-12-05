@@ -395,6 +395,46 @@ importers:
         specifier: ^3.3.5
         version: 3.3.14(typescript@6.0.3)
 
+  plugins/classisland-profiles:
+    dependencies:
+      aglaea-classisland-web:
+        specifier: workspace:*
+        version: link:../../packages/classisland-web
+      aglaea-web-sdk:
+        specifier: workspace:*
+        version: link:../../packages/aglaea-web-sdk
+      naive-ui:
+        specifier: ^2.45.3
+        version: 2.45.3(vue@3.5.46(typescript@6.0.3))
+      vue:
+        specifier: ^3.5.38
+        version: 3.5.46(typescript@6.0.3)
+      vue-router:
+        specifier: ^5.3.0
+        version: 5.6.0(@vue/compiler-sfc@3.5.46)(esbuild@0.25.12)(pinia@3.0.4(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))
+      xlsx:
+        specifier: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+        version: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^6.0.7
+        version: 6.1.0(vite@8.4.0(@types/node@24.19.4)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))
+      '@vue/tsconfig':
+        specifier: ^0.9.1
+        version: 0.9.1(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
+      npm-run-all2:
+        specifier: ^9.0.2
+        version: 9.1.0
+      typescript:
+        specifier: ~6.0.0
+        version: 6.0.3
+      vite:
+        specifier: ^8.0.16
+        version: 8.4.0(@types/node@24.19.4)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)
+      vue-tsc:
+        specifier: ^3.3.5
+        version: 3.3.14(typescript@6.0.3)
+
 packages:
 
   '@alova/shared@1.3.4':
@@ -2917,6 +2957,12 @@ packages:
     resolution: {integrity: sha512-c16PKLIRxBYpR3jSWsdS7SFp0COm5SOQdiFjY818dYFHJbMGuLBszpF07LBWmOS1uzrHa9VGdynsEgoeKy0oOQ==}
     engines: {node: '>=20'}
 
+  xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz:
+    resolution: {integrity: sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==, tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz}
+    version: 0.20.3
+    engines: {node: '>=0.8'}
+    hasBin: true
+
   xml-name-validator@4.0.0:
     resolution: {integrity: sha512-ICP2e+jsHvAj2E2lIHxa5tjXRlKDJo4IdvPvCXbXQGdzSfmSpNVyIKMvoZHjDY9DP0zV17iI85o90vRFXNccRw==}
     engines: {node: '>=12'}
@@ -5411,6 +5457,8 @@ snapshots:
     dependencies:
       is-wsl: 3.1.1
       powershell-utils: 0.2.1
+
+  xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz: {}
 
   xml-name-validator@4.0.0: {}
 
