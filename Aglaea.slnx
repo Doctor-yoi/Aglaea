@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/plugins/">
+    <Project Path="plugins/Aglaea.Plugins.ClassIsland.Audit/Aglaea.Plugins.ClassIsland.Audit.csproj" />
     <Project Path="plugins/Aglaea.Plugins.ClassIsland.Core/Aglaea.Plugins.ClassIsland.Core.csproj" />
     <Project Path="plugins/Aglaea.Plugins.ClassIsland.Notifications/Aglaea.Plugins.ClassIsland.Notifications.csproj" />
     <Project Path="plugins/Aglaea.Plugins.ClassIsland.Policies/Aglaea.Plugins.ClassIsland.Policies.csproj" />

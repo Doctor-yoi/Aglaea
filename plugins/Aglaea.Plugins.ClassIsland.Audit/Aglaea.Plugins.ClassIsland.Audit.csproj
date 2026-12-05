@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>ClassIsland 客户端审计：保存并查询客户端上报的审计事件。</Description>
+    <AglaeaPluginWeb>$(MSBuildThisFileDirectory)..\..\web\plugins\classisland-audit</AglaeaPluginWeb>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- SDK 由宿主提供；核心插件与 ClassIsland.Shared 由核心插件提供。 -->
+    <ProjectReference Include="..\..\src\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\Aglaea.Plugins.ClassIsland.Core\Aglaea.Plugins.ClassIsland.Core.csproj" Private="false" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aglaea.Plugins.ClassIsland.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -8,6 +8,8 @@ using Aglaea.Kernel.Organization;
 using Aglaea.PluginSdk.Clients;
 using Aglaea.Server.Tests.Infrastructure;
 using Aglaea.Testing;
+using ClassIsland.Shared.Protobuf.AuditEvent;
+using Google.Protobuf;
 using ClassIsland.Shared.Protobuf.Client;
 using ClassIsland.Shared.Protobuf.Command;
 using ClassIsland.Shared.Protobuf.Enum;
@@ -68,6 +70,7 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
                  {
                      "aglaea.classisland.core", "aglaea.classisland.v2", "aglaea.classisland.policies",
                      "aglaea.classisland.notifications", "aglaea.classisland.profiles", "aglaea.classisland.settings",
+                     "aglaea.classisland.audit",
                  })
         {
             var plugin = items.SingleOrDefault(i => i["id"]!.GetValue<string>() == id);
@@ -294,6 +297,53 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
         var invalid = await _root.PostAsJsonAsync("/api/v1/classisland/notifications/send",
             new { notification = notification with { content = " " }, orgNodeIds = new[] { _class1.Id } }, Json, Ct);
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
+    public async Task Audit_RecordsClientEvents()
+    {
+        var client = new V2Client(_channel, Guid.NewGuid(), await CreateEnrollmentCodeAsync(_class1.Id));
+        await client.ConnectAsync((await client.RegisterAsync()).ServerPublicKey);
+        var audit = new Audit.AuditClient(_channel);
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        foreach (var (type, payload) in new (AuditEvents, IMessage?)[]
+                 {
+                     (AuditEvents.AppStarted, null),
+                     (AuditEvents.PluginInstalled, new PluginInstalled { PluginId = "demo.plugin", Version = "1.2.0" }),
+                     (AuditEvents.AuthorizeFailed, new AuthorizeEvent { Level = 2 }),
+                 })
+        {
+            var rsp = await audit.LogEventAsync(new AuditScReq
+            {
+                Event = type,
+                Payload = payload?.ToByteString() ?? ByteString.Empty,
+                TimestampUtc = now,
+            }, client.Metadata(), cancellationToken: Ct);
+            Assert.Equal(Retcode.Success, rsp.Retcode);
+        }
+
+        var page = await _root.GetFromJsonAsync<JsonObject>(
+            $"/api/v1/classisland/audit?orgNodeId={_class1.Id}&limit=2", Json, Ct);
+        var items = page!["items"]!.AsArray();
+        Assert.Equal(2, items.Count);
+        Assert.Equal("AuthorizeFailed", items[0]!["event"]!.GetValue<string>());
+        Assert.Equal(2, items[0]!["details"]!["Level"]!.GetValue<int>());
+        Assert.Equal("demo.plugin", items[1]!["details"]!["PluginId"]!.GetValue<string>());
+        Assert.Equal(now, items[0]!["timestamp"]!.GetValue<DateTimeOffset>().ToUnixTimeSeconds());
+
+        var next = page["nextBeforeId"]!.GetValue<long>();
+        var rest = await _root.GetFromJsonAsync<JsonObject>(
+            $"/api/v1/classisland/audit?orgNodeId={_class1.Id}&beforeId={next}", Json, Ct);
+        var last = Assert.Single(rest!["items"]!.AsArray())!;
+        Assert.Equal("AppStarted", last["event"]!.GetValue<string>());
+        Assert.Null(last["details"]);
+        Assert.Null(rest["nextBeforeId"]);
+
+        var filtered = await _root.GetFromJsonAsync<JsonObject>(
+            "/api/v1/classisland/audit?event=PluginInstalled", Json, Ct);
+        Assert.All(filtered!["items"]!.AsArray(), i => Assert.Equal("PluginInstalled", i!["event"]!.GetValue<string>()));
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _root.GetAsync("/api/v1/classisland/audit?event=Nope", Ct)).StatusCode);
     }
 
     [Fact]
