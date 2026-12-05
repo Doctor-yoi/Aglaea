@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Core\Aglaea.Plugins.ClassIsland.Core.csproj" />
+    <ProjectReference Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Notifications\Aglaea.Plugins.ClassIsland.Notifications.csproj" />
+    <ProjectReference Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Policies\Aglaea.Plugins.ClassIsland.Policies.csproj" />
     <ProjectReference Include="..\Aglaea.Testing\Aglaea.Testing.csproj" />
   </ItemGroup>
 

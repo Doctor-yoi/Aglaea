@@ -8,7 +8,10 @@ using Aglaea.Kernel.Organization;
 using Aglaea.PluginSdk.Clients;
 using Aglaea.Server.Tests.Infrastructure;
 using Aglaea.Testing;
+using ClassIsland.Shared.Protobuf.AuditEvent;
+using Google.Protobuf;
 using ClassIsland.Shared.Protobuf.Client;
+using ClassIsland.Shared.Protobuf.Command;
 using ClassIsland.Shared.Protobuf.Enum;
 using ClassIsland.Shared.Protobuf.Server;
 using ClassIsland.Shared.Protobuf.Service;
@@ -63,7 +66,12 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var list = await response.Content.ReadFromJsonAsync<JsonObject>(Json, Ct);
         var items = list!["items"]!.AsArray().Select(i => i!.AsObject()).ToList();
-        foreach (var id in new[] { "aglaea.classisland.core", "aglaea.classisland.v2" })
+        foreach (var id in new[]
+                 {
+                     "aglaea.classisland.core", "aglaea.classisland.v2", "aglaea.classisland.policies",
+                     "aglaea.classisland.notifications", "aglaea.classisland.profiles", "aglaea.classisland.settings",
+                     "aglaea.classisland.audit", "aglaea.classisland.diagnostics",
+                 })
         {
             var plugin = items.SingleOrDefault(i => i["id"]!.GetValue<string>() == id);
             Assert.True(plugin != null, list.ToJsonString());
@@ -226,6 +234,173 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Notifications_SendNowAndOnSchedule()
+    {
+        var online = new V2Client(_channel, Guid.NewGuid(), await CreateEnrollmentCodeAsync(_class1.Id));
+        await online.ConnectAsync((await online.RegisterAsync()).ServerPublicKey);
+        var offline = new V2Client(_channel, Guid.NewGuid(), await CreateEnrollmentCodeAsync(_class1.Id));
+        await offline.RegisterAsync();
+        using var call = online.ListenCommand();
+        Assert.Equal(CommandTypes.DataUpdated, (await NextAsync(call)).Type);
+
+        var notification = new
+        {
+            mask = "通知",
+            content = "请到操场集合",
+            durationSeconds = 8,
+            repeatCount = 2,
+            isEmergency = true,
+            isSpeechEnabled = false,
+            isEffectEnabled = true,
+            isSoundEnabled = true,
+            isTopmost = true,
+        };
+        var sent = await _root.PostAsJsonAsync("/api/v1/classisland/notifications/send",
+            new { notification, orgNodeIds = new[] { _class1.Id } }, Json, Ct);
+        Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
+        var deliveries = (await sent.Content.ReadFromJsonAsync<JsonObject>(Json, Ct))!["deliveries"]!.AsArray()
+            .ToDictionary(d => d!["clientId"]!.GetValue<Guid>(), d => d!["status"]!.GetValue<string>());
+        Assert.Equal("Sent", deliveries[(await GetClientAsync(online.Cuid))!.ClientId]);
+        Assert.Equal("Offline", deliveries[(await GetClientAsync(offline.Cuid))!.ClientId]);
+
+        var command = await NextNotificationAsync(call);
+        var payload = SendNotification.Parser.ParseFrom(command.Payload);
+        Assert.Equal("请到操场集合", payload.MessageContent);
+        Assert.Equal(8, payload.DurationSeconds);
+        Assert.Equal(2, payload.RepeatCounts);
+        Assert.True(payload.IsEmergency);
+
+        // 定时通知到时发送一次，之后不再有下次发送时间。
+        var created = await _root.PostAsJsonAsync("/api/v1/classisland/notifications/schedules", new
+        {
+            name = "集合提醒",
+            notification = notification with { content = "定时通知" },
+            clientIds = new[] { (await GetClientAsync(online.Cuid))!.ClientId },
+            recurrence = "Once",
+            runAt = DateTimeOffset.UtcNow.AddSeconds(1),
+            isEnabled = true,
+        }, Json, Ct);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var scheduleId = (await created.Content.ReadFromJsonAsync<JsonObject>(Json, Ct))!["id"]!.GetValue<Guid>();
+
+        command = await NextNotificationAsync(call);
+        Assert.Equal("定时通知", SendNotification.Parser.ParseFrom(command.Payload).MessageContent);
+
+        var schedule = await _root.GetFromJsonAsync<JsonObject>(
+            $"/api/v1/classisland/notifications/schedules/{scheduleId}", Json, Ct);
+        Assert.Null(schedule!["nextRunAt"]);
+        Assert.NotNull(schedule["lastRunAt"]);
+        var records = await _root.GetFromJsonAsync<JsonArray>(
+            $"/api/v1/classisland/notifications/records?scheduleId={scheduleId}", Json, Ct);
+        Assert.Equal("集合提醒", Assert.Single(records!)!["scheduleName"]!.GetValue<string>());
+
+        var invalid = await _root.PostAsJsonAsync("/api/v1/classisland/notifications/send",
+            new { notification = notification with { content = " " }, orgNodeIds = new[] { _class1.Id } }, Json, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
+    public async Task Audit_RecordsClientEvents()
+    {
+        var client = new V2Client(_channel, Guid.NewGuid(), await CreateEnrollmentCodeAsync(_class1.Id));
+        await client.ConnectAsync((await client.RegisterAsync()).ServerPublicKey);
+        var audit = new Audit.AuditClient(_channel);
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        foreach (var (type, payload) in new (AuditEvents, IMessage?)[]
+                 {
+                     (AuditEvents.AppStarted, null),
+                     (AuditEvents.PluginInstalled, new PluginInstalled { PluginId = "demo.plugin", Version = "1.2.0" }),
+                     (AuditEvents.AuthorizeFailed, new AuthorizeEvent { Level = 2 }),
+                 })
+        {
+            var rsp = await audit.LogEventAsync(new AuditScReq
+            {
+                Event = type,
+                Payload = payload?.ToByteString() ?? ByteString.Empty,
+                TimestampUtc = now,
+            }, client.Metadata(), cancellationToken: Ct);
+            Assert.Equal(Retcode.Success, rsp.Retcode);
+        }
+
+        var page = await _root.GetFromJsonAsync<JsonObject>(
+            $"/api/v1/classisland/audit?orgNodeId={_class1.Id}&limit=2", Json, Ct);
+        var items = page!["items"]!.AsArray();
+        Assert.Equal(2, items.Count);
+        Assert.Equal("AuthorizeFailed", items[0]!["event"]!.GetValue<string>());
+        Assert.Equal(2, items[0]!["details"]!["Level"]!.GetValue<int>());
+        Assert.Equal("demo.plugin", items[1]!["details"]!["PluginId"]!.GetValue<string>());
+        Assert.Equal(now, items[0]!["timestamp"]!.GetValue<DateTimeOffset>().ToUnixTimeSeconds());
+
+        var next = page["nextBeforeId"]!.GetValue<long>();
+        var rest = await _root.GetFromJsonAsync<JsonObject>(
+            $"/api/v1/classisland/audit?orgNodeId={_class1.Id}&beforeId={next}", Json, Ct);
+        var last = Assert.Single(rest!["items"]!.AsArray())!;
+        Assert.Equal("AppStarted", last["event"]!.GetValue<string>());
+        Assert.Null(last["details"]);
+        Assert.Null(rest["nextBeforeId"]);
+
+        var filtered = await _root.GetFromJsonAsync<JsonObject>(
+            "/api/v1/classisland/audit?event=PluginInstalled", Json, Ct);
+        Assert.All(filtered!["items"]!.AsArray(), i => Assert.Equal("PluginInstalled", i!["event"]!.GetValue<string>()));
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _root.GetAsync("/api/v1/classisland/audit?event=Nope", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Diagnostics_PullsSnapshotsFromClient()
+    {
+        var client = new V2Client(_channel, Guid.NewGuid(), await CreateEnrollmentCodeAsync(_class1.Id));
+        await client.ConnectAsync((await client.RegisterAsync()).ServerPublicKey);
+        using var call = client.ListenCommand();
+        Assert.Equal(CommandTypes.DataUpdated, (await NextAsync(call)).Type);
+        var clientId = (await GetClientAsync(client.Cuid))!.ClientId;
+
+        var pull = _root.PostAsJsonAsync($"/api/v1/classisland/diagnostics/clients/{clientId}/snapshots",
+            new { types = new[] { "AppSettings", "PluginList" } }, Json, Ct);
+        var upload = new ConfigUpload.ConfigUploadClient(_channel);
+        for (var i = 0; i < 2; i++)
+        {
+            ClientCommandDeliverScRsp command;
+            do
+            {
+                command = await NextAsync(call);
+            } while (command.Type != CommandTypes.GetClientConfig);
+
+            var request = GetClientConfig.Parser.ParseFrom(command.Payload);
+            var payload = request.ConfigType == ConfigTypes.AppSettings ? """{"Theme":1}""" : """["demo.plugin"]""";
+            var rsp = await upload.UploadConfigAsync(new ConfigUploadScReq
+            {
+                RequestGuidId = request.RequestGuid,
+                Payload = payload,
+            }, client.Metadata(), cancellationToken: Ct);
+            Assert.Equal(Retcode.Success, rsp.Retcode);
+        }
+
+        var response = await pull;
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var results = (await response.Content.ReadFromJsonAsync<JsonArray>(Json, Ct))!
+            .ToDictionary(r => r!["type"]!.GetValue<string>(), r => r!);
+        Assert.Equal("Saved", results["AppSettings"]!["status"]!.GetValue<string>());
+        Assert.Equal("Saved", results["PluginList"]!["status"]!.GetValue<string>());
+
+        var list = await _root.GetFromJsonAsync<JsonArray>(
+            $"/api/v1/classisland/diagnostics/clients/{clientId}/snapshots?type=AppSettings", Json, Ct);
+        var id = Assert.Single(list!)!["id"]!.GetValue<Guid>();
+        var detail = await _root.GetFromJsonAsync<JsonObject>($"/api/v1/classisland/diagnostics/snapshots/{id}", Json, Ct);
+        Assert.Equal("""{"Theme":1}""", detail!["content"]!.GetValue<string>());
+
+        // 不支持的类型直接报错。
+        Assert.Equal(HttpStatusCode.BadRequest, (await _root.PostAsJsonAsync(
+            $"/api/v1/classisland/diagnostics/clients/{clientId}/snapshots",
+            new { types = new[] { "UnspecifiedConfig" } }, Json, Ct)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await _root.DeleteAsync($"/api/v1/classisland/diagnostics/snapshots/{id}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _root.GetAsync($"/api/v1/classisland/diagnostics/snapshots/{id}", Ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task Reject_ClosesCommandStream()
     {
         var client = new V2Client(_channel, Guid.NewGuid(), await CreateEnrollmentCodeAsync(_class1.Id));
@@ -261,6 +436,23 @@ public sealed class ClassIslandV2Tests(PostgresFixture postgres) : IAsyncLifetim
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
         Assert.True(await call.ResponseStream.MoveNext(timeout.Token), "命令流意外结束。");
         return call.ResponseStream.Current;
+    }
+
+    /// <summary>
+    /// 等待下一条通知指令，跳过期间的 DataUpdated（如同节点的其他客户端注册引起的配置刷新）。
+    /// </summary>
+    private static async Task<ClientCommandDeliverScRsp> NextNotificationAsync(
+        AsyncDuplexStreamingCall<ClientCommandDeliverScReq, ClientCommandDeliverScRsp> call)
+    {
+        while (true)
+        {
+            var command = await NextAsync(call);
+            if (command.Type != CommandTypes.DataUpdated)
+            {
+                Assert.Equal(CommandTypes.SendNotification, command.Type);
+                return command;
+            }
+        }
     }
 
     /// <summary>

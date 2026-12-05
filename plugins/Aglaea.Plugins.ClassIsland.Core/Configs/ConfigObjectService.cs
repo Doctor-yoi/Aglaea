@@ -79,7 +79,7 @@ public sealed class ConfigObjectService(
         obj.Content = ValidateContent(obj.Kind, content);
         obj.UpdatedAt = time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
-        await RefreshTargetsAsync(id, cancellationToken);
+        await RefreshTargetsAsync(obj, cancellationToken);
         return obj;
     }
 
@@ -88,15 +88,17 @@ public sealed class ConfigObjectService(
     /// </summary>
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var targets = await GetAssignmentsAsync(id, cancellationToken);
+        var obj = await db.ConfigObjects.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, cancellationToken)
+                  ?? throw NotFound();
+        var targets = await GetRefreshTargetsAsync(obj, cancellationToken);
         if (await db.ConfigObjects.Where(o => o.Id == id).ExecuteDeleteAsync(cancellationToken) == 0)
         {
             throw NotFound();
         }
 
-        foreach (var target in targets)
+        foreach (var (targetType, targetId) in targets)
         {
-            refreshQueue.Enqueue(target.TargetType, target.TargetId);
+            refreshQueue.Enqueue(targetType, targetId);
         }
     }
 
@@ -185,12 +187,43 @@ public sealed class ConfigObjectService(
         refreshQueue.Enqueue(assignment.TargetType, assignment.TargetId);
     }
 
-    private async Task RefreshTargetsAsync(Guid objectId, CancellationToken cancellationToken)
+    private async Task RefreshTargetsAsync(ConfigObject obj, CancellationToken cancellationToken)
     {
-        foreach (var target in await GetAssignmentsAsync(objectId, cancellationToken))
+        foreach (var (targetType, targetId) in await GetRefreshTargetsAsync(obj, cancellationToken))
         {
-            refreshQueue.Enqueue(target.TargetType, target.TargetId);
+            refreshQueue.Enqueue(targetType, targetId);
         }
+    }
+
+    /// <summary>
+    /// 对象变化后需要刷新清单的目标。
+    /// </summary>
+    /// <remarks>
+    /// 科目、时间表和课表群可能未直接分配、只是被课表引用（见 <see cref="EffectiveConfigMerger.MissingReferences"/>），
+    /// 所以刷新所有分配了档案项的目标；内容未变的客户端不会升版本。
+    /// </remarks>
+    private async Task<List<(ConfigTargetType, Guid)>> GetRefreshTargetsAsync(ConfigObject obj,
+        CancellationToken cancellationToken)
+    {
+        if (obj.Kind is not (ConfigKind.Subject or ConfigKind.TimeLayout or ConfigKind.ClassPlanGroup))
+        {
+            return (await GetAssignmentsAsync(obj.Id, cancellationToken))
+                .Select(a => (a.TargetType, a.TargetId))
+                .ToList();
+        }
+
+        var profileKinds = new[]
+        {
+            ConfigKind.Subject, ConfigKind.TimeLayout, ConfigKind.ClassPlan, ConfigKind.ClassPlanGroup,
+        };
+        var targets = await (
+                from a in db.ConfigAssignments
+                join o in db.ConfigObjects on a.ObjectId equals o.Id
+                where profileKinds.Contains(o.Kind)
+                select new { a.TargetType, a.TargetId })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return targets.Select(t => (t.TargetType, t.TargetId)).ToList();
     }
 
     private async Task EnsureTargetExistsAsync(ConfigTargetType targetType, Guid targetId,

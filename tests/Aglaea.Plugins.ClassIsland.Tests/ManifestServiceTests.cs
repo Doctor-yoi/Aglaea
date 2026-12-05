@@ -54,6 +54,37 @@ public sealed class ManifestServiceTests(PostgresFixture postgres) : IAsyncLifet
     }
 
     [Fact]
+    public async Task ClassPlanBringsReferencedItemsWithoutAssigningThem()
+    {
+        var math = await _ctx.AddAsync(ConfigKind.Subject, """{"Name":"数学"}""");
+        var chinese = await _ctx.AddAsync(ConfigKind.Subject, """{"Name":"语文"}""");
+        var unused = await _ctx.AddAsync(ConfigKind.Subject, """{"Name":"物理"}""");
+        var layout = await _ctx.AddAsync(ConfigKind.TimeLayout,
+            $$"""{"Name":"作息","Layouts":[{"TimeType":0,"DefaultClassId":"{{chinese.Key}}"}]}""");
+        var group = await _ctx.AddAsync(ConfigKind.ClassPlanGroup, """{"Name":"单周"}""");
+        await _ctx.AssignAsync(ConfigKind.ClassPlan,
+            $$"""{"Name":"周一","TimeLayoutId":"{{layout.Key}}","AssociatedGroup":"{{group.Key}}","Classes":[{"SubjectId":"{{math.Key}}"},{"SubjectId":"00000000-0000-0000-0000-000000000000"}]}""",
+            ConfigTargetType.OrgNode, _grade);
+
+        var snapshot = await RefreshAsync();
+
+        var subjects = Content(snapshot, ManifestSources.Subjects)["Subjects"]!.AsObject();
+        Assert.True(subjects.ContainsKey(math.Key.ToString("D")));
+        Assert.True(subjects.ContainsKey(chinese.Key.ToString("D"))); // 时间表的默认科目
+        Assert.False(subjects.ContainsKey(unused.Key.ToString("D")));
+        Assert.True(Content(snapshot, ManifestSources.TimeLayout)["TimeLayouts"]!.AsObject()
+            .ContainsKey(layout.Key.ToString("D")));
+        Assert.True(Content(snapshot, ManifestSources.ClassPlan)["ClassPlanGroups"]!.AsObject()
+            .ContainsKey(group.Key.ToString("D")));
+
+        // 直接分配的同键项优先于被引用的项。
+        await _ctx.AssignAsync(ConfigKind.Subject, """{"Name":"数学（1班）"}""", ConfigTargetType.OrgNode, _class1,
+            math.Key);
+        subjects = Content(await RefreshAsync(), ManifestSources.Subjects)["Subjects"]!.AsObject();
+        Assert.Equal("数学（1班）", subjects[math.Key.ToString("D")]!["Name"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task BumpsVersionOnlyWhenContentChanges()
     {
         var subject = await _ctx.AssignAsync(ConfigKind.Subject, """{"Name":"语文"}""", ConfigTargetType.OrgNode,

@@ -1,0 +1,16 @@
+id: aglaea.classisland.audit
+name: ClassIsland 客户端审计
+description: 保存 ClassIsland 客户端上报的审计事件（认证、修改设置与档案、换课、启动退出与崩溃、安装插件等），按节点、客户端、事件类型和时间查询。
+version: 0.1.0
+apiVersion: 1.0.0
+author: ClassIsland
+entranceAssembly: Aglaea.Plugins.ClassIsland.Audit.dll
+host: aglaea
+dependencies:
+  - id: aglaea.classisland.core
+permissions:
+  - id: classisland.audit.read
+    name: 查看客户端审计
+    description: 查看节点下客户端上报的审计事件。
+web:
+  entry: web/index.js

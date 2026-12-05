@@ -7,7 +7,8 @@ namespace Aglaea.Plugins.ClassIsland.Core.Api;
 /// <summary>
 /// 配置对象摘要。
 /// </summary>
-public record ConfigObjectSummaryDto(Guid Id, ConfigKind Kind, Guid Key, string Name, DateTimeOffset UpdatedAt);
+public record ConfigObjectSummaryDto(Guid Id, ConfigKind Kind, Guid Key, string Name, DateTimeOffset UpdatedAt,
+    JsonNode? Content = null);
 
 /// <summary>
 /// 配置对象。
@@ -62,7 +63,8 @@ public record ClassIslandSettingsDto(string OrganizationName);
 
 internal static class CoreDtoMapping
 {
-    public static ConfigObjectSummaryDto ToSummary(this ConfigObject o) => new(o.Id, o.Kind, o.Key, o.Name, o.UpdatedAt);
+    public static ConfigObjectSummaryDto ToSummary(this ConfigObject o, bool includeContent = false) =>
+        new(o.Id, o.Kind, o.Key, o.Name, o.UpdatedAt, includeContent ? JsonNode.Parse(o.Content) : null);
 
     public static ConfigAssignmentDto ToDto(this ConfigAssignment a) =>
         new(a.Id, a.ObjectId, a.TargetType, a.TargetId, a.CreatedAt);

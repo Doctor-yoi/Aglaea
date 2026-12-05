@@ -1,0 +1,12 @@
+id: aglaea.classisland.settings
+name: ClassIsland 默认设置
+description: 编辑 ClassIsland 的默认应用设置（外观、窗口、提醒、单周开始日期等）并分配给节点或客户端。客户端首次启动、尚未完成欢迎向导时应用。
+version: 0.1.0
+apiVersion: 1.0.0
+author: ClassIsland
+entranceAssembly: Aglaea.Plugins.ClassIsland.Settings.dll
+host: aglaea
+dependencies:
+  - id: aglaea.classisland.core
+web:
+  entry: web/index.js

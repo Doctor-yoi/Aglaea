@@ -1,0 +1,18 @@
+id: aglaea.classisland.notifications
+name: ClassIsland 集控通知
+description: 向 ClassIsland 客户端发送通知，支持即时发送与定时、每周重复的通知，并保留发送记录。
+version: 0.1.0
+apiVersion: 1.0.0
+author: ClassIsland
+entranceAssembly: Aglaea.Plugins.ClassIsland.Notifications.dll
+host: aglaea
+dependencies:
+  - id: aglaea.classisland.core
+permissions:
+  - id: classisland.notifications.send
+    name: 发送集控通知
+    description: 向节点下或指定的客户端发送通知，管理定时通知并查看发送记录。
+capabilities:
+  - notify
+web:
+  entry: web/index.js

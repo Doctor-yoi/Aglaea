@@ -1,0 +1,12 @@
+id: aglaea.classisland.policies
+name: ClassIsland 策略与凭据
+description: 编辑 ClassIsland 的限制策略（禁止编辑档案、设置等）与客户端凭据（各项操作需要的授权等级与密码），并分配给节点或客户端。
+version: 0.1.0
+apiVersion: 1.0.0
+author: ClassIsland
+entranceAssembly: Aglaea.Plugins.ClassIsland.Policies.dll
+host: aglaea
+dependencies:
+  - id: aglaea.classisland.core
+web:
+  entry: web/index.js

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>ClassIsland 客户端诊断：拉取客户端的设置、档案、组件、自动化、日志与插件列表并保存快照。</Description>
+    <AglaeaPluginWeb>$(MSBuildThisFileDirectory)..\..\web\plugins\classisland-diagnostics</AglaeaPluginWeb>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- SDK 由宿主提供；核心插件与 ClassIsland.Shared 由核心插件提供。 -->
+    <ProjectReference Include="..\..\src\Aglaea.PluginSdk\Aglaea.PluginSdk.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\Aglaea.Plugins.ClassIsland.Core\Aglaea.Plugins.ClassIsland.Core.csproj" Private="false" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aglaea.Plugins.ClassIsland.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -5,6 +5,7 @@ import { capabilityLabel } from '@/composables/useCapabilities'
 import { useAuthStore } from '@/stores/auth'
 import { useOrgStore } from '@/stores/org'
 import { useRealtimeStore } from '@/stores/realtime'
+import router from '@/router'
 import { getErrorMessage } from '@/utils/errors'
 import { pluginRequest } from './request'
 
@@ -36,6 +37,7 @@ export function installPluginHost() {
     canGlobal: access.canGlobal,
     onRealtimeEvent: (type, handler) => realtime.on(type, handler),
     capabilityLabel,
+    navigate: (to) => router.push(to).then(() => undefined),
   }
 
   globalThis.__AGLAEA_HOST__ = host

@@ -50,6 +50,17 @@ export interface ClientActionResult {
 }
 
 /**
+ * 客户端操作执行前要填写的表单，由外壳按 JSON Schema 渲染，填写的值传给 {@link ClientAction.run}。
+ */
+export interface ClientActionForm {
+  schema: JsonSchema
+  /**
+   * 每次打开时的初始值，缺省时使用 schema 中的默认值。
+   */
+  initial?: () => Record<string, unknown>
+}
+
+/**
  * 对客户端执行的操作。显示在客户端详情页；`batch` 为 true 时也显示在客户端列表的批量操作中。
  */
 export interface ClientAction {
@@ -69,9 +80,13 @@ export interface ClientAction {
   permission?: string
   batch?: boolean
   /**
-   * 执行操作。返回失败的客户端及原因；抛出异常视为全部失败。
+   * 执行前要填写的表单。提供时外壳先显示表单，确认后再执行。
    */
-  run: (clientIds: string[]) => Promise<ClientActionResult | void>
+  form?: ClientActionForm
+  /**
+   * 执行操作。`input` 为表单填写的值（未提供表单时为 undefined）。返回失败的客户端及原因；抛出异常视为全部失败。
+   */
+  run: (clientIds: string[], input?: Record<string, unknown>) => Promise<ClientActionResult | void>
   /**
    * 来源插件 ID，由外壳填写。
    */

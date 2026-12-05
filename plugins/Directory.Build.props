@@ -11,4 +11,18 @@
   <Target Name="CopyAglaeaPluginManifest" AfterTargets="Build" Condition="Exists('manifest.yml')">
     <Copy SourceFiles="manifest.yml" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
+  <!--
+    插件前端：设置 AglaeaPluginWeb 为前端包目录（web/plugins/<名称>）。前端由 pnpm 单独构建（在 web 目录执行 pnpm -r build），
+    构建输出 dist 复制到插件目录的 web 中，与 manifest.yml 中的 web.entry（web/index.js）对应。
+  -->
+  <Target Name="CopyAglaeaPluginWeb" AfterTargets="Build" Condition="'$(AglaeaPluginWeb)' != ''">
+    <ItemGroup>
+      <_AglaeaPluginWebFile Include="$(AglaeaPluginWeb)\dist\**\*" />
+    </ItemGroup>
+    <Message Importance="high" Condition="'@(_AglaeaPluginWebFile)' == ''"
+             Text="$(MSBuildProjectName)：尚未构建插件前端（$(AglaeaPluginWeb)），插件页面将无法加载。" />
+    <RemoveDir Directories="$(OutDir)web" />
+    <Copy SourceFiles="@(_AglaeaPluginWebFile)"
+          DestinationFiles="@(_AglaeaPluginWebFile->'$(OutDir)web\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
 </Project>

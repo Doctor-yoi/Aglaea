@@ -109,6 +109,24 @@ internal sealed class CoreTestContext : IAsyncDisposable
         return obj;
     }
 
+    /// <summary>
+    /// 添加一个未分配的配置对象。
+    /// </summary>
+    public async Task<ConfigObject> AddAsync(ConfigKind kind, string content, Guid? key = null)
+    {
+        await using var db = new ClassIslandCoreDbContext(_options);
+        var id = Guid.NewGuid();
+        Time.Advance(TimeSpan.FromSeconds(1));
+        var obj = new ConfigObject
+        {
+            Id = id, Kind = kind, Key = key ?? id, Name = kind.ToString(), Content = content,
+            CreatedAt = Time.GetUtcNow(), UpdatedAt = Time.GetUtcNow(),
+        };
+        db.ConfigObjects.Add(obj);
+        await db.SaveChangesAsync();
+        return obj;
+    }
+
     public async Task UpdateContentAsync(Guid objectId, string content)
     {
         await using var db = new ClassIslandCoreDbContext(_options);

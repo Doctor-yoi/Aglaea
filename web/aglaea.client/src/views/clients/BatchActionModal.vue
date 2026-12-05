@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { JsonSchemaForm, type JsonSchemaFormInstance } from 'aglaea-web-sdk'
+
 import type { ClientDto } from '@/api/components'
 import { GetClientCapabilities } from '@/api/services/Clients'
 import type { ClientAction } from '@/clientActions'
@@ -20,6 +22,8 @@ const phase = ref<'checking' | 'ready' | 'running' | 'done'>('checking')
 const supported = ref<ClientDto[]>([])
 const skipped = ref<Row[]>([])
 const failed = ref<Row[]>([])
+const formRef = ref<JsonSchemaFormInstance | null>(null)
+const input = ref<Record<string, unknown>>({})
 
 const nameOf = (c: ClientDto) => c.displayName || c.computerName || c.cuid
 
@@ -30,6 +34,7 @@ watch(show, async (value) => {
 
   phase.value = 'checking'
   failed.value = []
+  input.value = props.action.form?.initial?.() ?? {}
   // 列表接口不返回能力，逐个查询选中的客户端。
   const results = await mapSettled(props.clients, (c) => GetClientCapabilities({ pathParams: { id: c.id } }))
   const capabilities = new Map(results.filter((r) => r.ok).map((r) => [r.item.id, r.value.capabilities]))
@@ -47,9 +52,18 @@ async function run() {
     return
   }
 
+  if (props.action.form) {
+    try {
+      await formRef.value?.validate()
+    } catch {
+      return
+    }
+  }
+
   phase.value = 'running'
   try {
-    const result = await props.action.run(supported.value.map((c) => c.id))
+    const result = await props.action.run(supported.value.map((c) => c.id),
+      props.action.form ? structuredClone(toRaw(input.value)) : undefined)
     const byId = new Map(props.clients.map((c) => [c.id, c]))
     failed.value = (result?.failed ?? []).flatMap((f) => {
       const client = byId.get(f.clientId)
@@ -74,6 +88,9 @@ const succeededCount = computed(() => supported.value.length - failed.value.leng
           <span class="text-lg font-semibold">{{ supported.length }}</span>
           <span class="text-fg-3"> / {{ clients.length }} 台支持</span>
         </p>
+        <div v-if="action?.form && (phase === 'ready' || phase === 'running')" class="mt-4">
+          <JsonSchemaForm ref="formRef" v-model:value="input" :schema="action.form.schema" :disabled="phase === 'running'" />
+        </div>
         <p v-else-if="phase === 'done'" class="text-sm">
           已执行 <span class="font-semibold">{{ succeededCount }}</span> 台<template v-if="failed.length">，失败 {{ failed.length }} 台</template><template v-if="skipped.length">，跳过 {{ skipped.length }} 台</template>
         </p>

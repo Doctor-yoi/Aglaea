@@ -29,17 +29,29 @@
                          PluginId="aglaea.classisland.core" />
     <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.V2\Aglaea.Plugins.ClassIsland.V2.csproj"
                          PluginId="aglaea.classisland.v2" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Policies\Aglaea.Plugins.ClassIsland.Policies.csproj"
+                         PluginId="aglaea.classisland.policies" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Notifications\Aglaea.Plugins.ClassIsland.Notifications.csproj"
+                         PluginId="aglaea.classisland.notifications" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Profiles\Aglaea.Plugins.ClassIsland.Profiles.csproj"
+                         PluginId="aglaea.classisland.profiles" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Settings\Aglaea.Plugins.ClassIsland.Settings.csproj"
+                         PluginId="aglaea.classisland.settings" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Audit\Aglaea.Plugins.ClassIsland.Audit.csproj"
+                         PluginId="aglaea.classisland.audit" />
+    <AglaeaBuiltinPlugin Include="..\..\plugins\Aglaea.Plugins.ClassIsland.Diagnostics\Aglaea.Plugins.ClassIsland.Diagnostics.csproj"
+                         PluginId="aglaea.classisland.diagnostics" />
     <ProjectReference Include="@(AglaeaBuiltinPlugin)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>
 
   <Target Name="CopyAglaeaBuiltinPlugins" AfterTargets="Build">
     <ItemGroup>
-      <_AglaeaBuiltinPluginOutput Include="%(AglaeaBuiltinPlugin.RootDir)%(AglaeaBuiltinPlugin.Directory)bin\$(Configuration)\$(TargetFramework)\*.*"
+      <_AglaeaBuiltinPluginOutput Include="%(AglaeaBuiltinPlugin.RootDir)%(AglaeaBuiltinPlugin.Directory)bin\$(Configuration)\$(TargetFramework)\**\*.*"
                                   PluginId="%(AglaeaBuiltinPlugin.PluginId)" />
       <!-- 宿主已提供的程序集与仅在设计时使用的程序集不复制。 -->
       <_AglaeaBuiltinPluginOutput Remove="@(_AglaeaBuiltinPluginOutput)"
-                                  Condition="('%(Filename)%(Extension)' != 'manifest.yml' And Exists('$(OutDir)%(Filename)%(Extension)'))
+                                  Condition="('%(Filename)%(Extension)' != 'manifest.yml' And Exists('$(OutDir)%(RecursiveDir)%(Filename)%(Extension)'))
                                     Or $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.CodeAnalysis'))
                                     Or $([System.String]::Copy('%(Filename)').StartsWith('Microsoft.EntityFrameworkCore'))
                                     Or $([System.String]::Copy('%(Filename)').StartsWith('System.Composition'))
@@ -51,7 +63,7 @@
     </ItemGroup>
     <RemoveDir Directories="@(AglaeaBuiltinPlugin->'$(OutDir)plugins\builtin\%(PluginId)')" />
     <Copy SourceFiles="@(_AglaeaBuiltinPluginOutput)"
-          DestinationFolder="$(OutDir)plugins\builtin\%(_AglaeaBuiltinPluginOutput.PluginId)"
+          DestinationFiles="@(_AglaeaBuiltinPluginOutput->'$(OutDir)plugins\builtin\%(PluginId)\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 

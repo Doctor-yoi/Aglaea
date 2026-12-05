@@ -32,6 +32,25 @@ public sealed class EffectiveConfigService(ClassIslandCoreDbContext db, IOrgDire
             .Select(id => rows.Where(r => r.TargetType == ConfigTargetType.OrgNode && r.TargetId == id)
                 .Select(r => r.Object))
             .Append(rows.Where(r => r.TargetType == ConfigTargetType.Client).Select(r => r.Object));
-        return EffectiveConfigMerger.Merge(levels);
+        var config = EffectiveConfigMerger.Merge(levels);
+
+        // 课表引用的时间表也可能引用默认科目，所以最多补两轮。
+        for (var round = 0; round < 2; round++)
+        {
+            var missing = EffectiveConfigMerger.MissingReferences(config);
+            if (missing.Count == 0)
+            {
+                break;
+            }
+
+            var keys = missing.Select(m => m.Key).Distinct().ToList();
+            var candidates = await db.ConfigObjects.AsNoTracking()
+                .Where(o => keys.Contains(o.Key))
+                .ToListAsync(cancellationToken);
+            var wanted = missing.ToHashSet();
+            EffectiveConfigMerger.AddReferenced(config, candidates.Where(o => wanted.Contains((o.Kind, o.Key))));
+        }
+
+        return config;
     }
 }

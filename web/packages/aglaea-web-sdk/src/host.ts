@@ -60,6 +60,10 @@ export interface AglaeaHost {
   canGlobal(permission: string): boolean
   onRealtimeEvent<T = unknown>(type: string, handler: (event: RealtimeEvent<T>) => void): () => void
   capabilityLabel(capability: string): string
+  /**
+   * 在控制台内跳转到指定路径，如 `/plugins/my.plugin/devices?id=1`。
+   */
+  navigate(to: string): Promise<void>
 }
 
 declare global {
@@ -151,4 +155,11 @@ export function useRealtimeEvent<T = unknown>(type: string, handler: (event: Rea
  */
 export function capabilityLabel(capability: string) {
   return getHost().capabilityLabel(capability)
+}
+
+/**
+ * 在控制台内跳转。可在客户端操作的 `run` 等组件之外的代码中使用；组件内也可以直接用 vue-router。
+ */
+export function navigate(to: string) {
+  return getHost().navigate(to)
 }

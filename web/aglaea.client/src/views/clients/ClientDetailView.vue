@@ -24,6 +24,7 @@ import { useOrgStore } from '@/stores/org'
 import type { ClientRealtimeEventData } from '@/stores/realtime'
 import { getErrorMessage, isApiError } from '@/utils/errors'
 import { copyText, formatBytes, formatDateTime, formatRelative, formatSince } from '@/utils/format'
+import BatchActionModal from './BatchActionModal.vue'
 import { approvalLabels, approvalTagTypes, clientName } from './clientDisplay'
 
 const route = useRoute()
@@ -193,8 +194,18 @@ function onMore(key: string) {
 const pluginActions = computed(() => clientActions.value
   .filter((a) => !a.permission || (client.value && can(a.permission, client.value.orgNodeId))))
 const runningAction = ref<string | null>(null)
+// 需要填写表单的操作在弹窗中执行。
+const formAction = ref<ClientAction | null>(null)
+const showFormAction = ref(false)
+const formActionClients = computed(() => (client.value ? [client.value] : []))
 
 async function runAction(action: ClientAction) {
+  if (action.form) {
+    formAction.value = action
+    showFormAction.value = true
+    return
+  }
+
   runningAction.value = action.id
   try {
     const result = await action.run([id.value])
@@ -408,6 +419,8 @@ function visible(rows: Row[]) {
         </div>
       </template>
     </n-modal>
+
+    <BatchActionModal v-model:show="showFormAction" :action="formAction" :clients="formActionClients" />
   </div>
 </template>
 

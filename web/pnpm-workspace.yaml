@@ -1,6 +1,8 @@
 packages:
   - aglaea.client
   - packages/*
+  # 内置插件的前端，构建输出由对应的插件项目复制到插件目录的 web 中。
+  - plugins/*
 
 allowBuilds:
   esbuild: true
