@@ -1,0 +1,3 @@
+<Project>
+  <!-- 阻止向上找到仓库根目录的 Directory.Packages.props。 -->
+</Project>

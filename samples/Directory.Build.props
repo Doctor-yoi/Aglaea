@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    示例按第三方插件的方式构建：不导入仓库根目录的属性，也不使用集中包版本管理。
+  -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

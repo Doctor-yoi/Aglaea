@@ -1,0 +1,17 @@
+id: aglaea.samples.hello
+name: Aglaea 示例插件
+description: 演示服务端插件的上传安装、插件页面、权限点，以及内嵌一个可下发给客户端的 ClassIsland 插件。
+version: 0.1.0
+apiVersion: 1.0.0
+author: ClassIsland
+entranceAssembly: Aglaea.Samples.HelloAglaea.dll
+host: aglaea
+permissions:
+  - id: samples.hello.use
+    name: 使用示例插件
+    description: 查看示例插件页面并调用示例接口。
+web:
+  entry: web/index.js
+clientPackage:
+  path: client/aglaea.samples.hello.client.cipx
+  minClientVersion: 2.0.0.0
