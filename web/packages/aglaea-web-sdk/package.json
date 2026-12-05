@@ -1,0 +1,31 @@
+{
+  "name": "aglaea-web-sdk",
+  "version": "0.1.0",
+  "description": "Aglaea 插件前端 SDK",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./shared-modules": "./src/shared-modules.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint src"
+  },
+  "peerDependencies": {
+    "naive-ui": "^2.45.0",
+    "vue": "^3.5.0",
+    "vue-router": "^5.0.0"
+  },
+  "devDependencies": {
+    "@vue/tsconfig": "^0.9.1",
+    "naive-ui": "^2.45.3",
+    "oxlint": "~1.69.0",
+    "typescript": "~6.0.0",
+    "vue": "^3.5.38",
+    "vue-router": "^5.3.0"
+  }
+}
